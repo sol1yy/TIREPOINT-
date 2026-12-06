@@ -1,0 +1,251 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <meta name="theme-color" content="#f5f4f0">
+  <meta name="robots" content="noindex, follow">
+
+  <meta name="description"
+    content="Информация о конфиденциальности и обработке персональных данных.">
+
+  <title>Политика конфиденциальности — TIREPOINT</title>
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/animations.css">
+
+  <script src="js/config.js" defer></script>
+  <script src="js/services.js" defer></script>
+  <script src="js/main.js" defer></script>
+</head>
+
+<body>
+
+  <a class="skip-link" href="#main">
+    Перейти к содержимому
+  </a>
+
+  <header class="header">
+    <div class="container header__inner">
+
+      <a class="brand" href="index.html" aria-label="На главную">
+        <span class="brand__symbol" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <circle cx="20" cy="20" r="15"
+              stroke="currentColor" stroke-width="3"/>
+            <circle cx="20" cy="20" r="5"
+              fill="currentColor"/>
+            <path d="M20 5V13M20 27V35M5 20H13M27 20H35"
+              stroke="currentColor" stroke-width="3"
+              stroke-linecap="round"/>
+          </svg>
+        </span>
+
+        <span class="brand__name"
+          data-config="company.shortName">TIREPOINT</span>
+      </a>
+
+      <div class="header__actions">
+
+        <a href="index.html#contacts"
+          class="button button--primary"
+          style="min-height:40px;padding:0 16px;">
+          Контакты
+        </a>
+
+        <button class="theme-toggle" type="button"
+          aria-label="Переключить тему">
+          <svg class="theme-toggle__sun"
+            viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"
+              stroke="currentColor" stroke-width="1.8"/>
+            <path d="M12 2V4M12 20V22M4.93 4.93L6.35 6.35M17.65 17.65L19.07 19.07M2 12H4M20 12H22M4.93 19.07L6.35 17.65M17.65 6.35L19.07 4.93"
+              stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round"/>
+          </svg>
+
+          <svg class="theme-toggle__moon"
+            viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5A8.5 8.5 0 1 0 20.5 15.5Z"
+              stroke="currentColor" stroke-width="1.8"
+              stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+      </div>
+    </div>
+  </header>
+
+
+  <main id="main" class="legal-page">
+    <div class="container">
+
+      <article class="legal-content">
+
+        <span class="section-kicker">
+          ИНФОРМАЦИЯ / ДОКУМЕНТЫ
+        </span>
+
+        <h1 id="privacy-title">
+          Политика конфиденциальности
+        </h1>
+
+        <div id="privacy-status" class="legal-notice">
+          Проверка статуса документа...
+        </div>
+
+        <div id="privacy-information">
+          <!-- Содержание загружается из config.js -->
+        </div>
+
+        <p id="privacy-updated"
+          style="margin-top:30px;font-size:12px;">
+        </p>
+
+        <a href="index.html"
+          class="button button--primary"
+          style="margin-top:35px;">
+          Вернуться на главную
+        </a>
+
+      </article>
+    </div>
+  </main>
+
+
+  <footer class="footer">
+    <div class="container">
+
+      <div class="footer__main">
+
+        <div class="footer__brand">
+          <a class="brand brand--footer" href="index.html">
+            <span class="brand__symbol" aria-hidden="true">
+              <svg viewBox="0 0 40 40" fill="none">
+                <circle cx="20" cy="20" r="15"
+                  stroke="currentColor" stroke-width="3"/>
+                <circle cx="20" cy="20" r="5"
+                  fill="currentColor"/>
+                <path d="M20 5V13M20 27V35M5 20H13M27 20H35"
+                  stroke="currentColor" stroke-width="3"
+                  stroke-linecap="round"/>
+              </svg>
+            </span>
+
+            <span class="brand__name"
+              data-config="company.shortName">TIREPOINT</span>
+          </a>
+        </div>
+
+        <div class="footer__navigation">
+          <span class="footer__heading">НАВИГАЦИЯ</span>
+          <a href="index.html#home">Главная</a>
+          <a href="index.html#services">Услуги</a>
+          <a href="index.html#about">О нас</a>
+          <a href="index.html#contacts">Контакты</a>
+        </div>
+
+        <div class="footer__contacts">
+          <span class="footer__heading">ДОКУМЕНТЫ</span>
+          <a href="privacy.html">Политика конфиденциальности</a>
+        </div>
+
+      </div>
+
+      <div class="footer__bottom">
+        <span>
+          © <span id="current-year">2026</span>
+          <span data-config="company.shortName">TIREPOINT</span>.
+          Все права защищены.
+        </span>
+
+        <span class="footer__bottom-caption">
+          AUTOMOTIVE SERVICE
+        </span>
+      </div>
+
+    </div>
+  </footer>
+
+</body>
+  
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const config = window.TIREPOINT_CONFIG;
+
+  if (!config || !config.legal) return;
+
+  const legal = config.legal;
+
+  const title = document.getElementById("privacy-title");
+  const status = document.getElementById("privacy-status");
+  const information = document.getElementById("privacy-information");
+  const updated = document.getElementById("privacy-updated");
+
+  if (title) {
+    title.textContent =
+      legal.privacyTitle || "Политика конфиденциальности";
+  }
+
+  if (status) {
+    const approved = legal.privacyStatus === "approved";
+
+    status.textContent = approved
+      ? "Размещён текст политики конфиденциальности. Перед публикацией необходимо убедиться, что документ соответствует фактической деятельности организации."
+      : "ВНИМАНИЕ: это незаполненный демонстрационный шаблон. Он не является утверждённой политикой конфиденциальности или готовым юридическим документом.";
+
+    status.setAttribute("role", "note");
+  }
+
+  if (information) {
+    information.replaceChildren();
+
+    const fields = [
+      ["Наименование организации", legal.companyName],
+      ["Оператор персональных данных", legal.operatorName],
+      ["ИНН", legal.inn],
+      ["Адрес", legal.address],
+      ["Электронная почта", legal.email],
+      ["Телефон", legal.phone]
+    ];
+
+    fields.forEach(([label, value]) => {
+      if (!value || !String(value).trim()) return;
+
+      const paragraph = document.createElement("p");
+      const strong = document.createElement("strong");
+
+      strong.textContent = label + ": ";
+      paragraph.append(strong, document.createTextNode(value));
+
+      information.append(paragraph);
+    });
+
+    const paragraphs = Array.isArray(legal.privacyParagraphs)
+      ? legal.privacyParagraphs
+      : [];
+
+    paragraphs.forEach(text => {
+      if (!text) return;
+
+      const paragraph = document.createElement("p");
+      paragraph.textContent = text;
+
+      information.append(paragraph);
+    });
+  }
+
+  if (updated && legal.privacyUpdated) {
+    updated.textContent = "Дата обновления: " + legal.privacyUpdated;
+  }
+
+  const companyName = legal.companyName || "TIREPOINT";
+
+  document.title =
+    (legal.privacyTitle || "Политика конфиденциальности") +
+    " — " + companyName;
+});
+</script>
+</html>

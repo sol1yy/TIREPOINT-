@@ -1,0 +1,288 @@
+
+/* =========================================
+   TIREPOINT — ANIMATIONS
+   css/animations.css
+========================================= */
+
+/* 1. HERO INTRO */
+
+.hero__background {
+  animation: hero-background-in 1.5s ease both;
+}
+
+.hero__overlay {
+  animation: hero-overlay-in 1.2s ease both;
+}
+
+.hero__eyebrow {
+  animation: hero-fade-up 0.7s 0.2s ease both;
+}
+
+.hero__title-line:first-child > span {
+  animation: hero-title-top 0.85s 0.35s cubic-bezier(.2,.8,.2,1) both;
+}
+
+.hero__title-line:last-child > span {
+  animation: hero-title-bottom 0.85s 0.5s cubic-bezier(.2,.8,.2,1) both;
+}
+
+.hero__description {
+  animation: hero-fade-up 0.8s 0.75s ease both;
+}
+
+.hero__buttons {
+  animation: hero-fade-up 0.8s 0.9s ease both;
+}
+
+.hero__bottom {
+  animation: hero-fade-up 0.8s 1.1s ease both;
+}
+
+.hero__scroll {
+  animation: hero-fade-up 0.8s 1.3s ease both;
+}
+
+
+/* 2. SCROLL REVEAL */
+
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+
+  transition:
+    opacity 0.8s ease,
+    transform 0.8s cubic-bezier(.2,.7,.2,1);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+
+/* 3. STAGGERED CARDS */
+
+.service-card,
+.advantage-card {
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s cubic-bezier(.2,.7,.2,1),
+    box-shadow 0.3s ease,
+    border-color 0.3s ease,
+    background 0.3s ease;
+}
+
+.service-card.reveal,
+.advantage-card.reveal {
+  opacity: 0;
+  transform: translateY(25px);
+}
+
+.service-card.reveal.is-visible,
+.advantage-card.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+
+/* 4. ABOUT IMAGE */
+
+.about__visual {
+  transition: transform 0.8s ease;
+}
+
+.about__image-wrap {
+  clip-path: inset(0 0 0 0 round 26px);
+}
+
+.about__image {
+  transform: scale(1.04);
+  transition:
+    opacity 1s ease,
+    filter 1.2s ease,
+    transform 1.2s ease;
+}
+
+.about__image.is-loaded {
+  transform: scale(1);
+}
+
+
+/* 5. CONTACT ELEMENTS */
+
+.social-link,
+.phone-item,
+.contacts__route {
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease,
+    color 0.3s ease,
+    background 0.3s ease,
+    border-color 0.3s ease;
+}
+
+
+/* 6. FLOATING BUTTONS */
+
+.floating-nav__button {
+  animation: floating-button-in 0.35s ease both;
+}
+
+.floating-nav.is-visible .floating-nav__button:nth-child(2) {
+  animation-delay: 0.07s;
+}
+
+
+/* 7. DECORATIVE MOVEMENT */
+
+.hero__decoration {
+  animation: decoration-rotate 40s linear infinite;
+}
+
+.contacts__visual-circle {
+  animation: circle-drift 9s ease-in-out infinite alternate;
+}
+
+
+/* 8. KEYFRAMES */
+
+@keyframes hero-background-in {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+}
+
+@keyframes hero-overlay-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes hero-title-top {
+  from {
+    opacity: 0;
+    transform: translateY(-110%);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-title-bottom {
+  from {
+    opacity: 0;
+    transform: translateY(110%);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes floating-button-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes decoration-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes circle-drift {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(-13px);
+  }
+}
+
+
+/* 9. REDUCED MOTION */
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+
+    transition-duration: 0.01ms !important;
+  }
+
+  .reveal,
+  .service-card.reveal,
+  .advantage-card.reveal {
+    opacity: 1;
+    transform: none;
+  }
+
+  .hero__background {
+    transform: none;
+  }
+
+  .hero__decoration,
+  .contacts__visual-circle {
+    animation: none;
+  }
+}
+
+
+/* 10. LOW-MOTION DEVICES */
+
+@media (max-width: 480px) {
+
+  .hero__decoration {
+    animation: none;
+  }
+
+  .contacts__visual-circle {
+    animation: none;
+  }
+
+  .reveal {
+    transform: translateY(15px);
+  }
+}
