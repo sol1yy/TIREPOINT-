@@ -4,11 +4,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <meta name="theme-color" content="#202326">
+  <meta name="theme-color" content="#171a19">
   <meta name="description" content="Шиномонтаж и обслуживание автомобильных колёс. Сезонная замена шин, балансировка, ремонт и хранение.">
 
   <title>TIREPOINT — шиномонтаж и обслуживание колёс</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/animations.css">
@@ -21,62 +24,31 @@
 <body>
   <a class="skip-link" href="#main">Перейти к содержимому</a>
 
-  <!-- HEADER -->
   <header class="header" id="top">
     <div class="container header__inner">
-
-      <a class="brand" href="#top" aria-label="На главную">
-        <span class="brand__symbol" aria-hidden="true">
-          <svg viewBox="0 0 40 40" fill="none">
-            <circle cx="20" cy="20" r="15" stroke="currentColor" stroke-width="3"/>
-            <circle cx="20" cy="20" r="5" fill="currentColor"/>
-            <path d="M20 5V13M20 27V35M5 20H13M27 20H35"
-              stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-          </svg>
-        </span>
+      <a class="brand" href="#home" aria-label="TIREPOINT — главная">
         <span class="brand__name" data-config="company.shortName">TIREPOINT</span>
+        <span class="brand__descriptor">СЕРВИС КОЛЁС</span>
       </a>
 
       <nav class="navigation" aria-label="Основная навигация">
         <a href="#home" class="navigation__link">Главная</a>
         <a href="#services" class="navigation__link">Услуги</a>
-        <a href="#about" class="navigation__link">О нас</a>
+        <a href="#about" class="navigation__link">О компании</a>
         <a href="#advantages" class="navigation__link">Преимущества</a>
         <a href="#contacts" class="navigation__link">Контакты</a>
       </nav>
 
       <div class="header__actions">
         <a class="header__phone" data-phone-link hidden>
-          <span class="header__phone-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M7 3H4C3.45 3 3 3.45 3 4C3 13.39 10.61 21 20 21C20.55 21 21 20.55 21 20V17L15.5 15.5L13.5 18C10.5 16.7 7.3 13.5 6 10.5L8.5 8.5L7 3Z"
-                stroke="currentColor" stroke-width="1.7"
-                stroke-linejoin="round"/>
-            </svg>
-          </span>
+          <span class="header__phone-label">ПОЗВОНИТЬ</span>
           <span data-phone-text></span>
         </a>
 
-        <button class="theme-toggle" type="button"
-          aria-label="Переключить тему" title="Переключить тему">
-          <svg class="theme-toggle__sun" viewBox="0 0 24 24"
-            fill="none" aria-hidden="true">
-            <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/>
-            <path d="M12 2V4M12 20V22M4.93 4.93L6.35 6.35M17.65 17.65L19.07 19.07M2 12H4M20 12H22M4.93 19.07L6.35 17.65M17.65 6.35L19.07 4.93"
-              stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-          <svg class="theme-toggle__moon" viewBox="0 0 24 24"
-            fill="none" aria-hidden="true">
-            <path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5A8.5 8.5 0 1 0 20.5 15.5Z"
-              stroke="currentColor" stroke-width="1.8"
-              stroke-linejoin="round"/>
-          </svg>
-        </button>
-
         <button class="menu-toggle" type="button"
-          aria-label="Открыть меню" aria-expanded="false"
+          aria-label="Открыть меню"
+          aria-expanded="false"
           aria-controls="mobile-menu">
-          <span></span>
           <span></span>
           <span></span>
         </button>
@@ -87,7 +59,7 @@
       aria-label="Мобильная навигация" inert>
       <a href="#home">Главная</a>
       <a href="#services">Услуги</a>
-      <a href="#about">О нас</a>
+      <a href="#about">О компании</a>
       <a href="#advantages">Преимущества</a>
       <a href="#contacts">Контакты</a>
       <a href="#contacts" class="mobile-menu__contact">Связаться с нами</a>
@@ -99,6 +71,7 @@
     <!-- HERO -->
     <section class="hero" id="home">
       <div class="hero__background" aria-hidden="true"></div>
+      <div class="hero__image" aria-hidden="true"></div>
       <div class="hero__overlay" aria-hidden="true"></div>
       <div class="hero__decoration" aria-hidden="true"></div>
 
@@ -106,7 +79,7 @@
         <div class="hero__content">
 
           <div class="hero__eyebrow">
-            <span class="hero__eyebrow-line"></span>
+            <span class="hero__eyebrow-dot"></span>
             <span data-config="hero.eyebrow">ШИНОМОНТАЖ И ОБСЛУЖИВАНИЕ</span>
           </div>
 
@@ -115,18 +88,21 @@
               <span data-config="hero.titleTop">Всё необходимое</span>
             </span>
             <span class="hero__title-line hero__title-line--accent">
-              <span data-config="hero.titleBottom">для ваших колёс.</span>
+              <span data-config="hero.titleBottom">для ваших колёс</span>
             </span>
           </h1>
 
-          <p class="hero__description" data-config="hero.description">
-            Сезонная замена шин, балансировка, ремонт и другие услуги
-            для вашего автомобиля.
-          </p>
+          <div class="hero__description-wrap">
+            <span class="hero__description-mark" aria-hidden="true"></span>
+            <p class="hero__description" data-config="hero.description">
+              Сезонная замена шин, балансировка, ремонт и другие услуги
+              для вашего автомобиля.
+            </p>
+          </div>
 
           <div class="hero__buttons">
             <a href="#contacts" class="button button--primary">
-              Связаться с нами
+              <span>Связаться с нами</span>
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M5 12H19M12 5L19 12L12 19"
                   stroke="currentColor" stroke-width="1.8"
@@ -134,12 +110,7 @@
               </svg>
             </a>
 
-            <a class="button button--outline" data-call-button hidden>
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M7 3H4C3.45 3 3 3.45 3 4C3 13.39 10.61 21 20 21C20.55 21 21 20.55 21 20V17L15.5 15.5L13.5 18C10.5 16.7 7.3 13.5 6 10.5L8.5 8.5L7 3Z"
-                  stroke="currentColor" stroke-width="1.7"
-                  stroke-linejoin="round"/>
-              </svg>
+            <a class="button button--quiet" data-call-button hidden>
               Позвонить
             </a>
           </div>
@@ -147,7 +118,7 @@
           <div class="hero__bottom">
             <span class="hero__bottom-label">TIREPOINT</span>
             <span class="hero__bottom-line"></span>
-            <span class="hero__bottom-caption">ЗАБОТА О ВАШИХ КОЛЁСАХ</span>
+            <span class="hero__bottom-caption">ВНИМАНИЕ К КАЖДОЙ ДЕТАЛИ</span>
           </div>
         </div>
 
@@ -170,17 +141,21 @@
     <section class="section services" id="services">
       <div class="container">
 
-        <div class="section-heading reveal">
+        <div class="section-heading section-heading--services reveal">
           <div class="section-heading__left">
-            <span class="section-kicker">01 / НАПРАВЛЕНИЯ РАБОТЫ</span>
+            <span class="section-kicker">01 <i></i> НАПРАВЛЕНИЯ РАБОТЫ</span>
             <h2 class="section-title">
               Наши <span class="text-accent">услуги</span>
             </h2>
           </div>
-          <p class="section-heading__description">
-            Всё необходимое для обслуживания автомобильных колёс
-            в одном месте.
-          </p>
+
+          <div class="section-heading__description">
+            <span class="section-heading__description-line"></span>
+            <p>
+              Основные работы по обслуживанию автомобильных колёс —
+              в одном месте.
+            </p>
+          </div>
         </div>
 
         <div class="services__grid" id="services-grid">
@@ -188,7 +163,7 @@
         </div>
 
         <div class="services__note reveal">
-          <span class="services__note-icon">i</span>
+          <span class="services__note-icon" aria-hidden="true">i</span>
           <p>
             Цены на сайте являются демонстрационными.
             Актуальную стоимость уточняйте у специалиста.
@@ -199,16 +174,26 @@
 
     <!-- ABOUT -->
     <section class="section about" id="about">
+      <div class="about__ambient" aria-hidden="true"></div>
+
       <div class="container">
         <div class="about__layout">
 
           <div class="about__content reveal">
-            <span class="section-kicker">02 / О КОМПАНИИ</span>
+            <span class="section-kicker">02 <i></i> О КОМПАНИИ</span>
 
-            <h2 class="section-title">
-              Больше внимания<br>
-              <span class="text-accent">деталям.</span>
+            <h2 class="section-title about__title">
+              Больше внимания
+              <span class="text-accent">деталям</span>
             </h2>
+
+            <div class="about__intro">
+              <span class="about__intro-index">01</span>
+              <p>
+                Хорошее обслуживание начинается не с обещаний,
+                а с внимательного отношения к каждой детали.
+              </p>
+            </div>
 
             <div class="about__text" data-config="about.description">
               <p>
@@ -224,7 +209,7 @@
             </div>
 
             <a href="#contacts" class="text-link">
-              Узнать подробнее
+              <span>Подробнее о работе</span>
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M5 12H19M12 5L19 12L12 19"
                   stroke="currentColor" stroke-width="1.8"
@@ -234,6 +219,9 @@
           </div>
 
           <div class="about__visual reveal">
+            <div class="about__visual-orbit about__visual-orbit--one"></div>
+            <div class="about__visual-orbit about__visual-orbit--two"></div>
+
             <div class="about__image-wrap">
               <img
                 class="about__image"
@@ -242,19 +230,16 @@
                 loading="lazy"
                 data-image-fallback
               >
-              <div class="about__image-placeholder"
-                aria-hidden="true">
-                <svg viewBox="0 0 100 100" fill="none">
-                  <circle cx="50" cy="50" r="35"
-                    stroke="currentColor" stroke-width="3"/>
-                  <circle cx="50" cy="50" r="13"
-                    stroke="currentColor" stroke-width="3"/>
-                  <path d="M50 15V37M50 63V85M15 50H37M63 50H85"
-                    stroke="currentColor" stroke-width="3"
-                    stroke-linecap="round"/>
-                </svg>
+
+              <div class="about__image-placeholder" aria-hidden="true">
+                <div class="about__placeholder-symbol">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </div>
                 <span>ЗДЕСЬ БУДЕТ ВАШЕ ФОТО</span>
               </div>
+
               <div class="about__image-overlay"></div>
             </div>
 
@@ -270,151 +255,183 @@
 
     <!-- ADVANTAGES -->
     <section class="section advantages" id="advantages">
-      <div class="container">
+      <div class="advantages__ambient" aria-hidden="true"></div>
 
-        <div class="section-heading reveal">
+      <div class="container">
+        <div class="section-heading section-heading--advantages reveal">
           <div class="section-heading__left">
-            <span class="section-kicker">03 / ПОЧЕМУ МЫ</span>
+            <span class="section-kicker">03 <i></i> НАШ ПОДХОД</span>
             <h2 class="section-title">
               Важные <span class="text-accent">детали</span>
             </h2>
           </div>
-          <p class="section-heading__description">
-            То, на что стоит обращать внимание
-            при выборе шиномонтажа.
-          </p>
+
+          <div class="section-heading__description">
+            <span class="section-heading__description-line"></span>
+            <p>
+              Несколько принципов, на которые стоит обращать
+              внимание при выборе шиномонтажа.
+            </p>
+          </div>
         </div>
 
         <div class="advantages__grid" id="advantages-grid">
           <!-- Карточки создаются из config.js -->
         </div>
 
+        <div class="advantages__footnote">
+          <span class="advantages__footnote-dot"></span>
+          <p>
+            Конкретные преимущества и характеристики подтверждаются
+            владельцем сервиса перед публикацией сайта.
+          </p>
+        </div>
       </div>
     </section>
 
     <!-- CONTACTS -->
     <section class="section contacts" id="contacts">
-      <div class="container">
+      <div class="contacts__ambient contacts__ambient--one" aria-hidden="true"></div>
+      <div class="contacts__ambient contacts__ambient--two" aria-hidden="true"></div>
 
+      <div class="container">
         <div class="contacts__heading reveal">
-          <span class="section-kicker">04 / МЫ НА СВЯЗИ</span>
+          <span class="section-kicker">04 <i></i> КОНТАКТЫ</span>
+
           <h2 class="section-title">
-            Свяжитесь <span class="text-accent">с нами.</span>
+            Заинтересовались?
+            <span class="text-accent">Мы на связи</span>
           </h2>
+
           <p class="contacts__description" data-config="contacts.description">
-            Заинтересовала одна из наших услуг? Позвоните нам
-            или напишите в удобный мессенджер. Мы ответим на
-            ваши вопросы и поможем подобрать подходящее решение!
+            Выберите удобный способ связи. Позвоните или напишите нам,
+            чтобы уточнить детали услуг и договориться о визите.
           </p>
         </div>
 
-        <div class="contacts__layout reveal">
+        <div class="contacts__layout">
 
-          <div class="contacts__main">
+          <div class="contacts__main reveal">
 
-            <div class="contact-card">
-              <span class="contact-card__label">СОЦИАЛЬНЫЕ СЕТИ</span>
+            <section class="contact-panel contact-panel--social">
+              <div class="contact-panel__topline">
+                <span class="contact-panel__eyebrow">01 / СВЯЗЬ</span>
+                <span class="contact-panel__ornament" aria-hidden="true"></span>
+              </div>
+
               <h3>Напишите нам</h3>
-              <p>Выберите удобный способ связи.</p>
+              <p class="contact-panel__description">
+                Выберите удобный мессенджер или социальную сеть.
+              </p>
 
               <div class="social-links" id="social-links">
                 <!-- Социальные сети создаются из config.js -->
               </div>
-            </div>
+            </section>
 
-            <div class="contact-card">
-              <span class="contact-card__label">ТЕЛЕФОНЫ</span>
+            <section class="contact-panel contact-panel--phones">
+              <div class="contact-panel__topline">
+                <span class="contact-panel__eyebrow">02 / ТЕЛЕФОН</span>
+                <span class="contact-panel__ornament" aria-hidden="true"></span>
+              </div>
+
               <h3>Позвоните нам</h3>
 
               <div class="phone-list" id="phone-list">
                 <!-- Телефоны создаются из config.js -->
               </div>
-            </div>
+            </section>
+
           </div>
 
-          <div class="contacts__details">
+          <aside class="contacts__details reveal">
 
-            <div class="contact-card contact-card--details">
-              <div class="contact-detail" id="address-block" hidden>
-                <div class="contact-detail__icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none">
-                    <path d="M20 10C20 15 12 22 12 22S4 15 4 10A8 8 0 1 1 20 10Z"
-                      stroke="currentColor" stroke-width="1.7"/>
-                    <circle cx="12" cy="10" r="2.5"
-                      stroke="currentColor" stroke-width="1.7"/>
-                  </svg>
-                </div>
-                <div>
-                  <span class="contact-detail__label">АДРЕС</span>
-                  <p id="address-text"></p>
-                </div>
-              </div>
-
-              <div class="contact-detail" id="schedule-block" hidden>
-                <div class="contact-detail__icon" aria-hidden="true">
+            <section class="schedule-panel" id="schedule-block" hidden>
+              <div class="schedule-panel__header">
+                <div class="schedule-panel__icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none">
                     <circle cx="12" cy="12" r="9"
-                      stroke="currentColor" stroke-width="1.7"/>
-                    <path d="M12 7V12L15 14"
-                      stroke="currentColor" stroke-width="1.7"
+                      stroke="currentColor" stroke-width="1.6"/>
+                    <path d="M12 7V12L15.5 14"
+                      stroke="currentColor" stroke-width="1.6"
                       stroke-linecap="round"/>
                   </svg>
                 </div>
+
                 <div>
-                  <span class="contact-detail__label">ГРАФИК РАБОТЫ</span>
-                  <div class="schedule-list" id="schedule-list"></div>
+                  <span class="schedule-panel__eyebrow">ИНФОРМАЦИЯ</span>
+                  <h3>График работы</h3>
                 </div>
               </div>
 
-              <a class="button button--primary contacts__route"
-                id="route-button" target="_blank"
-                rel="noopener noreferrer" hidden>
-                Построить маршрут
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M7 17L17 7M7 7H17V17"
-                    stroke="currentColor" stroke-width="1.8"
-                    stroke-linecap="round" stroke-linejoin="round"/>
+              <div class="schedule-list" id="schedule-list">
+                <!-- Расписание создаётся из config.js -->
+              </div>
+
+              <p class="schedule-panel__note">
+                График демонстрационный. Время работы необходимо
+                подтвердить у владельца сервиса.
+              </p>
+            </section>
+
+            <section class="address-panel" id="address-block" hidden>
+              <div class="address-panel__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M20 10C20 15 12 22 12 22S4 15 4 10A8 8 0 1 1 20 10Z"
+                    stroke="currentColor" stroke-width="1.6"/>
+                  <circle cx="12" cy="10" r="2.5"
+                    stroke="currentColor" stroke-width="1.6"/>
                 </svg>
-              </a>
-            </div>
+              </div>
 
-            <div class="contacts__visual">
-              <span class="contacts__visual-number">TP.</span>
-              <span class="contacts__visual-text">
-                ВАШ АВТОМОБИЛЬ<br>ЗАСЛУЖИВАЕТ ВНИМАНИЯ
-              </span>
-              <div class="contacts__visual-circle" aria-hidden="true"></div>
-            </div>
+              <div class="address-panel__content">
+                <span class="address-panel__eyebrow">МЕСТОПОЛОЖЕНИЕ</span>
+                <h3>Наш адрес</h3>
+                <p id="address-text"></p>
 
-          </div>
+                <a class="text-link address-panel__route"
+                  id="route-button" target="_blank"
+                  rel="noopener noreferrer" hidden>
+                  <span>Построить маршрут</span>
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M7 17L17 7M7 7H17V17"
+                      stroke="currentColor" stroke-width="1.8"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </a>
+              </div>
+            </section>
+
+          </aside>
+        </div>
+
+        <div class="contacts__closing reveal">
+          <span class="contacts__closing-line"></span>
+          <p>Остались вопросы? Свяжитесь с нами удобным способом.</p>
+          <span class="contacts__closing-index">T / P</span>
         </div>
       </div>
     </section>
 
   </main>
 
-  <!-- FLOATING NAVIGATION -->
-  <div class="floating-nav" aria-label="Быстрая навигация">
-    <a class="floating-nav__button" href="#top"
-      aria-label="Вернуться наверх" title="Наверх">
+  <!-- FLOATING SCROLL CONTROLS -->
+  <div class="scroll-controls" aria-label="Навигация по странице">
+    <a class="scroll-controls__button scroll-controls__button--up"
+      href="#top" aria-label="Прокрутить вверх" title="Наверх">
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M12 19V5M5 12L12 5L19 12"
-          stroke="currentColor" stroke-width="1.8"
+          stroke="currentColor" stroke-width="1.7"
           stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
     </a>
 
-    <a class="floating-nav__button" href="#services"
-      aria-label="Перейти к услугам" title="К услугам">
+    <a class="scroll-controls__button scroll-controls__button--down"
+      href="#contacts" aria-label="Прокрутить вниз" title="Вниз">
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <rect x="4" y="4" width="6" height="6" rx="1"
-          stroke="currentColor" stroke-width="1.7"/>
-        <rect x="14" y="4" width="6" height="6" rx="1"
-          stroke="currentColor" stroke-width="1.7"/>
-        <rect x="4" y="14" width="6" height="6" rx="1"
-          stroke="currentColor" stroke-width="1.7"/>
-        <rect x="14" y="14" width="6" height="6" rx="1"
-          stroke="currentColor" stroke-width="1.7"/>
+        <path d="M12 5V19M5 12L12 19L19 12"
+          stroke="currentColor" stroke-width="1.7"
+          stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
     </a>
   </div>
@@ -426,18 +443,10 @@
       <div class="footer__main">
         <div class="footer__brand">
           <a class="brand brand--footer" href="#top">
-            <span class="brand__symbol" aria-hidden="true">
-              <svg viewBox="0 0 40 40" fill="none">
-                <circle cx="20" cy="20" r="15"
-                  stroke="currentColor" stroke-width="3"/>
-                <circle cx="20" cy="20" r="5" fill="currentColor"/>
-                <path d="M20 5V13M20 27V35M5 20H13M27 20H35"
-                  stroke="currentColor" stroke-width="3"
-                  stroke-linecap="round"/>
-              </svg>
-            </span>
             <span class="brand__name" data-config="company.shortName">TIREPOINT</span>
+            <span class="brand__descriptor">СЕРВИС КОЛЁС</span>
           </a>
+
           <p data-config="company.description">
             Обслуживание и забота о ваших колёсах.
           </p>
@@ -447,13 +456,13 @@
           <span class="footer__heading">НАВИГАЦИЯ</span>
           <a href="#home">Главная</a>
           <a href="#services">Услуги</a>
-          <a href="#about">О нас</a>
+          <a href="#about">О компании</a>
           <a href="#advantages">Преимущества</a>
           <a href="#contacts">Контакты</a>
         </div>
 
         <div class="footer__contacts">
-          <span class="footer__heading">КОНТАКТЫ</span>
+          <span class="footer__heading">ИНФОРМАЦИЯ</span>
           <div id="footer-contacts"></div>
           <a href="privacy.html" class="footer__privacy">
             Политика конфиденциальности
@@ -467,7 +476,7 @@
           <span data-config="company.shortName">TIREPOINT</span>.
           Все права защищены.
         </span>
-        <span class="footer__bottom-caption">AUTOMOTIVE SERVICE</span>
+        <span class="footer__bottom-caption">СЕРВИС И ОБСЛУЖИВАНИЕ КОЛЁС</span>
       </div>
 
     </div>

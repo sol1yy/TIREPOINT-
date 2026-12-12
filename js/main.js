@@ -1,87 +1,46 @@
+
 (() => {
   "use strict";
 
   const CONFIG = window.TIREPOINT_CONFIG || {};
-  const SERVICES = window.TIREPOINT_SERVICES || [];
+  const SERVICES = Array.isArray(window.TIREPOINT_SERVICES)
+    ? window.TIREPOINT_SERVICES
+    : [];
 
-  const $ = (selector, root = document) =>
-    root.querySelector(selector);
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
-  const $$ = (selector, root = document) =>
-    [...root.querySelectorAll(selector)];
-
-  const getValue = (path, fallback = "") => {
-    const value = path.split(".").reduce((object, key) => {
-      return object && object[key] !== undefined
-        ? object[key]
-        : undefined;
-    }, CONFIG);
-
-    return value ?? fallback;
+  const make = (tag, className, text) => {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined && text !== null) element.textContent = String(text);
+    return element;
   };
 
-  const setText = (selector, value) => {
-    const element = $(selector);
-
-    if (element && value !== undefined && value !== null) {
-      element.textContent = value;
-    }
+  const setVisible = (element, visible) => {
+    if (element) element.hidden = !visible;
   };
 
-  const setHTML = (selector, value) => {
-    const element = $(selector);
+  const getPhone = value => String(value || "").replace(/[^\d+]/g, "");
+  const isPhoneValid = value => getPhone(value).replace(/\D/g, "").length >= 5;
 
-    if (element && value !== undefined && value !== null) {
-      element.innerHTML = value;
-    }
-  };
-
-  const showElement = (element, visible = true) => {
-    if (!element) return;
-
-    element.hidden = !visible;
-    element.style.display = visible ? "" : "none";
-  };
-
-  const cleanPhone = (phone) =>
-    String(phone || "").replace(/[^\d+]/g, "");
-
-  const isValidPhone = (phone) =>
-    cleanPhone(phone).replace(/\D/g, "").length >= 5;
-
-  const safeUrl = (value) => {
-    if (!value) return "";
-
+  const safeWebUrl = value => {
+    if (typeof value !== "string" || !value.trim()) return "";
     try {
-      const url = new URL(value, window.location.origin);
-
-      if (["http:", "https:"].includes(url.protocol)) {
-        return url.href;
-      }
-
-      return "";
+      const url = new URL(value.trim(), window.location.href);
+      return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
     } catch {
       return "";
     }
   };
 
-  const createElement = (tag, className, text) => {
-    const element = document.createElement(tag);
-
-    if (className) element.className = className;
-    if (text !== undefined) element.textContent = text;
-
-    return element;
-  };
-
   function renderConfigTexts() {
-    $$("[data-config]").forEach((element) => {
-      const path = element.dataset.config;
-      const value = getValue(path);
-
-      if (value === "" || value === null) return;
-
-      element.textContent = value;
+    $$('[data-config]').forEach(element => {
+      const path = element.dataset.config.split(".");
+      const value = path.reduce((object, key) => object && object[key], CONFIG);
+      if (typeof value === "string" && value.trim()) {
+        element.textContent = value;
+      }
     });
   }
 
@@ -89,539 +48,457 @@
     const company = CONFIG.company || {};
     const hero = CONFIG.hero || {};
     const about = CONFIG.about || {};
+    const companyName = company.shortName || company.name || "TIREPOINT";
 
-    setText("[data-company-name]", company.name);
-    setText("[data-company-short-name]", company.shortName);
+    $$(".brand__name").forEach(element => {
+      element.textContent = companyName;
+    });
 
-    setText(".hero__eyebrow", hero.eyebrow);
-    setText(".hero__description", hero.description);
+    const titleTop = $('[data-config="hero.titleTop"]');
+    const titleBottom = $('[data-config="hero.titleBottom"]');
 
-    setText(".about__title", about.title);
-    setText(".about__description", about.description);
-
-    const heroTitle = $(".hero__title");
-
-    if (heroTitle) {
-      const top = hero.titleTop || "";
-      const bottom = hero.titleBottom || "";
-
-      heroTitle.textContent = `${top} ${bottom}`.trim();
+    if (titleTop && hero.titleTop) {
+      titleTop.textContent = String(hero.titleTop).replace(/[.!?]+$/, "");
     }
 
-    const description = $(".contacts__description");
-
-    if (description && CONFIG.contacts?.description) {
-      description.textContent = CONFIG.contacts.description;
+    if (titleBottom && hero.titleBottom) {
+      titleBottom.textContent = String(hero.titleBottom).replace(/[.!?]+$/, "");
     }
 
-    const logo = $(".site-logo");
-
-    if (logo && company.logo) {
-      if (company.logo.type === "image" && company.logo.src) {
-        const image = document.createElement("img");
-
-        image.src = company.logo.src;
-        image.alt = company.name || "Логотип";
-        image.className = "site-logo__image";
-
-        logo.replaceChildren(image);
-      } else if (company.logo.type === "text") {
-        logo.textContent = company.logo.text || company.shortName || "";
-      }
-    }
-
-    const heroImage = hero.image || "assets/images/hero.jpg";
     const heroBackground = $(".hero__background");
+    const heroImage = typeof hero.image === "string" ? hero.image.trim() : "";
 
-    if (heroBackground) {
+    if (heroBackground && heroImage && !/^javascript:/i.test(heroImage)) {
       heroBackground.style.backgroundImage =
-        `url("${heroImage}")`;
+        `url("${heroImage.replace(/["\\]/g, "")}")`;
     }
 
     const aboutImage = $(".about__image");
-    const aboutImagePath = about.image || "assets/images/about.jpg";
 
-    if (aboutImage && aboutImage.tagName === "IMG") {
-      aboutImage.src = aboutImagePath;
+    if (aboutImage && about.image) {
+      aboutImage.src = about.image;
     }
 
-    const year = $("#current-year");
-
-    if (year) {
-      year.textContent = new Date().getFullYear();
+    if (aboutImage && about.imageAlt) {
+      aboutImage.alt = about.imageAlt;
     }
 
-    document.title = company.name
-      ? `${company.name} — шиномонтаж`
-      : "TIREPOINT — шиномонтаж";
+    document.title =
+      `${company.name || "TIREPOINT"} — шиномонтаж и обслуживание колёс`;
   }
 
   function renderAbout() {
-    const about = CONFIG.about || {};
     const container = $(".about__text");
-
-    if (!container) return;
-
-    const paragraphs = Array.isArray(about.paragraphs)
-      ? about.paragraphs
+    const paragraphs = Array.isArray(CONFIG.about?.paragraphs)
+      ? CONFIG.about.paragraphs
       : [];
 
-    if (!paragraphs.length) return;
+    if (!container || !paragraphs.length) return;
 
     container.replaceChildren();
 
-    paragraphs.forEach((paragraph) => {
-      if (!paragraph) return;
-
-      container.appendChild(
-        createElement("p", "about__paragraph", paragraph)
-      );
+    paragraphs.forEach(text => {
+      if (typeof text === "string" && text.trim()) {
+        container.appendChild(
+          make("p", "about__paragraph", text)
+        );
+      }
     });
+  }
+
+  function appendServiceIcon(container, markup) {
+    if (typeof markup !== "string" || !markup.trim()) return;
+
+    const parsed = new DOMParser().parseFromString(
+      markup,
+      "image/svg+xml"
+    );
+
+    const svg = parsed.documentElement;
+
+    if (
+      svg.nodeName.toLowerCase() !== "svg" ||
+      parsed.querySelector("parsererror")
+    ) return;
+
+    if (svg.querySelector("script, foreignObject, iframe, object, embed")) {
+      return;
+    }
+
+    [svg, ...svg.querySelectorAll("*")].forEach(node => {
+      Array.from(node.attributes).forEach(attribute => {
+        if (
+          /^on/i.test(attribute.name) ||
+          /javascript:/i.test(attribute.value)
+        ) {
+          node.removeAttribute(attribute.name);
+        }
+      });
+    });
+
+    container.appendChild(document.importNode(svg, true));
   }
 
   function renderServices() {
     const container = $("#services-grid");
-
     if (!container) return;
-
-    const services = Array.isArray(SERVICES)
-      ? SERVICES
-      : SERVICES.items || [];
 
     container.replaceChildren();
 
-    services
-      .filter((service) => service && service.visible !== false)
-      .forEach((service) => {
-        const card = createElement("article", "service-card");
+    SERVICES
+      .filter(service => service && service.visible !== false)
+      .forEach((service, index) => {
+        const card = make("article", "service-card reveal");
 
-        const icon = createElement("div", "service-card__icon");
-
-        if (service.icon) {
-          icon.innerHTML = service.icon;
-        }
-
-        const content = createElement(
-          "div",
-          "service-card__content"
+        card.appendChild(
+          make(
+            "span",
+            "service-card__index",
+            String(index + 1).padStart(2, "0")
+          )
         );
 
-        const title = createElement(
-          "h3",
-          "service-card__title",
-          service.title || "Услуга"
+        const icon = make("div", "service-card__icon");
+        appendServiceIcon(icon, service.icon);
+
+        const content = make("div", "service-card__content");
+
+        content.appendChild(
+          make("h3", "service-card__title", service.title || "Услуга")
         );
 
-        const description = createElement(
-          "p",
-          "service-card__description",
-          service.description || ""
+        content.appendChild(
+          make("p", "service-card__description", service.description || "")
         );
 
-        const footer = createElement(
-          "div",
-          "service-card__footer"
-        );
+        if (
+          service.price !== undefined &&
+          service.price !== null &&
+          service.price !== ""
+        ) {
+          const price = make("div", "service-card__price");
+          const amount = Number(service.price);
 
-        const price = createElement(
-          "span",
-          "service-card__price"
-        );
+          const formatted = Number.isFinite(amount)
+            ? new Intl.NumberFormat("ru-RU").format(amount)
+            : String(service.price);
 
-        const priceLabel = service.priceLabel || "от";
-
-        if (service.price !== undefined && service.price !== "") {
           price.textContent =
-            `${priceLabel} ${service.price} ${service.currency || "₽"}`;
+            `${service.priceLabel || "от"} ${formatted} ${service.currency || "₽"}`;
+
+          content.appendChild(price);
         }
 
-        footer.append(price);
-
-        content.append(title, description, footer);
         card.append(icon, content);
-
         container.appendChild(card);
       });
+  }
+
+  function makeAdvantageIcon(name) {
+    const drawings = {
+      clock:
+        '<circle cx="24" cy="24" r="16"/><path d="M24 14V24L31 28"/>',
+
+      balance:
+        '<path d="M24 8V40M10 15H38M14 15L7 29H21L14 15ZM34 15L27 29H41L34 15Z"/><path d="M17 40H31"/>',
+
+      equipment:
+        '<path d="M10 38L38 10M29 9L39 19M8 29L19 40"/><path d="M14 34L34 14"/>',
+
+      message:
+        '<path d="M9 12H39V33H22L13 40V33H9V12Z"/><path d="M16 21H32M16 27H28"/>',
+
+      shield:
+        '<path d="M24 7L38 13V23C38 32 32 38 24 42C16 38 10 32 10 23V13L24 7Z"/><path d="M17 24L22 29L32 18"/>',
+
+      garage:
+        '<path d="M7 21L24 9L41 21V40H7V21Z"/><path d="M14 25H34V40H14V25Z"/><path d="M14 30H34M14 35H34"/>',
+
+      wrench:
+        '<path d="M29 10A11 11 0 0 0 17 24L8 33L15 40L24 31A11 11 0 0 0 38 19L31 26L23 18L29 10Z"/>',
+
+      check:
+        '<circle cx="24" cy="24" r="16"/><path d="M15 24L21 30L34 17"/>'
+    };
+
+    const svg = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "svg"
+    );
+
+    svg.setAttribute("viewBox", "0 0 48 48");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.7");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+
+    const template = document.createElement("template");
+    template.innerHTML = drawings[name] || drawings.check;
+
+    svg.appendChild(template.content.cloneNode(true));
+
+    const wrapper = make("span", "advantage-card__icon");
+    wrapper.appendChild(svg);
+
+    return wrapper;
   }
 
   function renderAdvantages() {
     const container = $("#advantages-grid");
-
     if (!container) return;
-
-    const advantages = CONFIG.advantages || [];
 
     container.replaceChildren();
 
-    advantages
-      .filter((item) => item && item.visible !== false)
-      .forEach((item, index) => {
-        const card = createElement(
-          "article",
-          "advantage-card"
-        );
+    const advantages = Array.isArray(CONFIG.advantages)
+      ? CONFIG.advantages
+      : [];
 
-        const number = createElement(
+    advantages
+      .filter(item => item && item.visible !== false)
+      .forEach((item, index) => {
+        const card = make("article", "advantage-card reveal");
+        const top = make("div", "advantage-card__top");
+
+        const number = make(
           "span",
           "advantage-card__number",
-          String(index + 1).padStart(2, "0")
+          String(index + 1)
         );
 
-        const title = createElement(
-          "h3",
-          "advantage-card__title",
-          item.title || ""
+        number.setAttribute("aria-label", `Пункт ${index + 1}`);
+
+        top.append(
+          makeAdvantageIcon(item.icon),
+          number
         );
 
-        const description = createElement(
-          "p",
-          "advantage-card__description",
-          item.description || ""
+        card.appendChild(top);
+
+        card.appendChild(
+          make("h3", "advantage-card__title", item.title || "")
         );
 
-        card.append(number, title, description);
+        card.appendChild(
+          make("p", "advantage-card__description", item.description || "")
+        );
+
+        if (item.demonstration) {
+          card.appendChild(
+            make("span", "advantage-card__demo", "ДЕМО-ПУНКТ")
+          );
+        }
+
         container.appendChild(card);
       });
   }
-    function renderPhones() {
-    const container = $("#phone-list");
-    const footerContainer = $("#footer-contacts");
 
-    const phones = CONFIG.contacts?.phones || {};
+  function getPhones() {
+    const phones = CONFIG.phones || {};
 
-    const phoneEntries = [
-      {
-        role: "Руководитель",
-        data: phones.director
-      },
-      {
-        role: "Менеджер",
-        data: phones.manager
-      }
-    ].filter((item) => {
-      const phone = typeof item.data === "string"
-        ? item.data
-        : item.data?.number;
+    return ["manager", "director"]
+      .map(key => ({
+        key,
+        ...(phones[key] || {})
+      }))
+      .filter(item => isPhoneValid(item.number));
+  }
 
-      return isValidPhone(phone);
-    });
+  function renderPhones() {
+    const phones = getPhones();
+    const list = $("#phone-list");
+    const footer = $("#footer-contacts");
 
-    if (container) {
-      container.replaceChildren();
+    const preferred =
+      phones.find(item => item.key === "manager") || phones[0];
 
-      phoneEntries.forEach((item) => {
-        const phone = typeof item.data === "string"
-          ? item.data
-          : item.data.number;
+    if (list) {
+      list.replaceChildren();
 
-        const link = createElement(
-          "a",
-          "phone-item"
+      phones.forEach(item => {
+        const link = make("a", "phone-item");
+
+        link.href = `tel:${getPhone(item.number)}`;
+
+        link.append(
+          make(
+            "span",
+            "phone-item__role",
+            item.label ||
+              (item.key === "manager" ? "Менеджер" : "Руководитель")
+          ),
+          make("span", "phone-item__number", item.number)
         );
 
-        link.href = `tel:${cleanPhone(phone)}`;
-
-        const role = createElement(
-          "span",
-          "phone-item__role",
-          item.role
-        );
-
-        const number = createElement(
-          "span",
-          "phone-item__number",
-          phone
-        );
-
-        link.append(role, number);
-        container.appendChild(link);
+        list.appendChild(link);
       });
 
-      showElement(container, phoneEntries.length > 0);
+      setVisible(list, phones.length > 0);
     }
 
-    if (footerContainer) {
-      footerContainer.replaceChildren();
+    if (footer) {
+      footer.replaceChildren();
 
-      phoneEntries.forEach((item) => {
-        const phone = typeof item.data === "string"
-          ? item.data
-          : item.data.number;
-
-        const link = createElement(
+      phones.forEach(item => {
+        const link = make(
           "a",
           "footer-phone",
-          `${item.role}: ${phone}`
+          `${item.label || item.key}: ${item.number}`
         );
 
-        link.href = `tel:${cleanPhone(phone)}`;
-
-        footerContainer.appendChild(link);
+        link.href = `tel:${getPhone(item.number)}`;
+        footer.appendChild(link);
       });
     }
 
-    $$("[data-phone-link]").forEach((link) => {
-      const phone = phoneEntries[0];
-
-      if (!phone) {
-        showElement(link, false);
+    $$('[data-phone-link], [data-call-button]').forEach(link => {
+      if (!preferred) {
+        setVisible(link, false);
+        link.removeAttribute("href");
         return;
       }
 
-      const number = typeof phone.data === "string"
-        ? phone.data
-        : phone.data.number;
-
-      link.href = `tel:${cleanPhone(number)}`;
-      showElement(link, true);
+      link.href = `tel:${getPhone(preferred.number)}`;
+      setVisible(link, true);
     });
 
-    $$("[data-phone-text]").forEach((element) => {
-      const phone = phoneEntries[0];
-
-      if (!phone) {
-        element.textContent = "";
-        return;
-      }
-
-      element.textContent = typeof phone.data === "string"
-        ? phone.data
-        : phone.data.number;
-    });
-
-    $$("[data-call-button]").forEach((button) => {
-      const phone = phoneEntries[0];
-
-      if (!phone) {
-        showElement(button, false);
-        return;
-      }
-
-      const number = typeof phone.data === "string"
-        ? phone.data
-        : phone.data.number;
-
-      button.href = `tel:${cleanPhone(number)}`;
-      showElement(button, true);
+    $$('[data-phone-text]').forEach(element => {
+      element.textContent = preferred ? preferred.number : "";
     });
   }
 
   function renderSocialLinks() {
     const container = $("#social-links");
-
     if (!container) return;
-
-    const social = CONFIG.contacts?.social || {};
-
-    const platforms = [
-      { key: "vk", label: "ВКонтакте" },
-      { key: "telegram", label: "Telegram" },
-      { key: "whatsapp", label: "WhatsApp" },
-      { key: "viber", label: "Viber" },
-      { key: "tiktok", label: "TikTok" }
-    ];
 
     container.replaceChildren();
 
-    platforms.forEach((platform) => {
-      const rawValue = social[platform.key];
+    const social = CONFIG.social || {};
 
-      if (!rawValue) return;
+    ["vk", "telegram", "whatsapp", "viber", "tiktok"].forEach(key => {
+      const item = social[key];
 
-      let url = String(rawValue).trim();
+      if (!item || item.enabled === false || !item.url) return;
 
-      if (
-        platform.key === "viber" &&
-        url.startsWith("viber://")
+      const raw = String(item.url).trim();
+      let href = "";
+
+      if (key === "viber" && /^viber:\/\//i.test(raw)) {
+        href = raw;
+      } else if (
+        key === "whatsapp" &&
+        /^[+\d\s()\-]+$/.test(raw)
       ) {
-        const link = createElement(
-          "a",
-          "social-link",
-          platform.label
-        );
+        const digits = raw.replace(/\D/g, "");
 
-        link.href = url;
-        link.setAttribute("aria-label", platform.label);
-
-        container.appendChild(link);
-        return;
+        if (digits.length >= 5) {
+          href = `https://wa.me/${digits}`;
+        }
+      } else {
+        href = safeWebUrl(raw);
       }
 
-      if (
-        platform.key === "whatsapp" &&
-        /^\+?[\d\s()-]+$/.test(url)
-      ) {
-        url = `https://wa.me/${url.replace(/\D/g, "")}`;
-      }
+      if (!href) return;
 
-      const safe = safeUrl(url);
+      const link = make("a", `social-link social-link--${key}`);
 
-      if (!safe) return;
+      link.href = href;
 
-      const link = createElement(
-        "a",
-        `social-link social-link--${platform.key}`,
-        platform.label
+      link.appendChild(
+        make("span", "social-link__name", item.name || key)
       );
 
-      link.href = safe;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.setAttribute("aria-label", platform.label);
+      link.setAttribute("aria-label", item.name || key);
+
+      if (/^https?:/i.test(href)) {
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      }
 
       container.appendChild(link);
     });
 
-    showElement(container, container.children.length > 0);
+    setVisible(container, container.children.length > 0);
   }
 
   function renderAddress() {
-    const location = CONFIG.contacts?.location || {};
+    const location = CONFIG.location || {};
 
-    const addressBlock = $("#address-block");
-    const addressText = $("#address-text");
-    const routeButton = $("#route-button");
+    const block = $("#address-block");
+    const text = $("#address-text");
+    const route = $("#route-button");
 
-    const address = location.address || "";
+    const address = String(location.address || "").trim();
 
-    if (addressText) {
-      addressText.textContent = address;
+    if (text) {
+      text.textContent = address;
     }
 
-    showElement(addressBlock, Boolean(address));
+    setVisible(block, Boolean(address));
 
-    if (routeButton) {
-      const mapUrl = safeUrl(location.mapUrl);
+    const mapUrl = safeWebUrl(location.mapUrl);
 
-      if (mapUrl) {
-        routeButton.href = mapUrl;
-        routeButton.target = "_blank";
-        routeButton.rel = "noopener noreferrer";
-        showElement(routeButton, true);
-      } else {
-        showElement(routeButton, false);
-      }
+    if (route && mapUrl) {
+      route.href = mapUrl;
+      route.target = "_blank";
+      route.rel = "noopener noreferrer";
+
+      setVisible(route, true);
+    } else {
+      setVisible(route, false);
     }
   }
 
   function renderSchedule() {
     const container = $("#schedule-list");
-    const block = $("#schedule-block");
+    const panel = $("#schedule-block");
 
     if (!container) return;
 
-    const schedule = CONFIG.contacts?.schedule || {};
-
-    const days = [
-      ["monday", "Понедельник"],
-      ["tuesday", "Вторник"],
-      ["wednesday", "Среда"],
-      ["thursday", "Четверг"],
-      ["friday", "Пятница"],
-      ["saturday", "Суббота"],
-      ["sunday", "Воскресенье"]
-    ];
-
     container.replaceChildren();
 
-    days.forEach(([key, label]) => {
-      const value = schedule[key];
+    const schedule = CONFIG.schedule || {};
 
-      if (!value) return;
+    const days = [
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday",
+      "saturday",
+      "sunday"
+    ];
 
-      let hours = "";
+    days.forEach(key => {
+      const entry = schedule[key];
 
-      if (typeof value === "string") {
-        hours = value;
-      } else if (value.closed) {
-        hours = "Выходной";
-      } else {
-        hours = [
-          value.from || "",
-          value.to ? `– ${value.to}` : ""
-        ].join(" ").trim();
+      if (!entry) return;
+
+      const label =
+        typeof entry === "object" ? entry.label : key;
+
+      const hours =
+        typeof entry === "object" ? entry.hours : entry;
+
+      if (!String(hours || "").trim()) return;
+
+      const row = make("div", "schedule-item");
+
+      row.append(
+        make("span", "schedule-item__day", label || key),
+        make("span", "schedule-item__time", hours)
+      );
+
+      if (/выходной/i.test(String(hours))) {
+        row.classList.add("is-closed");
       }
 
-      if (!hours) return;
-
-      const item = createElement(
-        "div",
-        "schedule-item"
-      );
-
-      const day = createElement(
-        "span",
-        "schedule-item__day",
-        label
-      );
-
-      const time = createElement(
-        "span",
-        "schedule-item__time",
-        hours
-      );
-
-      item.append(day, time);
-      container.appendChild(item);
+      container.appendChild(row);
     });
 
-    showElement(block, container.children.length > 0);
-  }
-
-  function initTheme() {
-    const button = $(".theme-toggle");
-
-    const savedTheme = (() => {
-      try {
-        return localStorage.getItem("tirepoint-theme");
-      } catch {
-        return null;
-      }
-    })();
-
-    const systemDark = window.matchMedia &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches;
-
-    const initialTheme = savedTheme ||
-      (systemDark ? "dark" : "light");
-
-    function applyTheme(theme) {
-      const normalized = theme === "dark" ? "dark" : "light";
-
-      document.documentElement.dataset.theme = normalized;
-      document.documentElement.style.colorScheme = normalized;
-
-      if (button) {
-        button.setAttribute(
-          "aria-label",
-          normalized === "dark"
-            ? "Включить светлую тему"
-            : "Включить тёмную тему"
-        );
-
-        button.setAttribute(
-          "aria-pressed",
-          String(normalized === "dark")
-        );
-      }
-
-      try {
-        localStorage.setItem("tirepoint-theme", normalized);
-      } catch {
-        // Хранилище может быть недоступно.
-      }
-    }
-
-    applyTheme(initialTheme);
-
-    if (button) {
-      button.addEventListener("click", () => {
-        const current =
-          document.documentElement.dataset.theme;
-
-        applyTheme(current === "dark" ? "light" : "dark");
-      });
-    }
+    setVisible(panel, container.children.length > 0);
   }
 
   function initMobileMenu() {
@@ -630,48 +507,92 @@
 
     if (!button || !menu) return;
 
-    function closeMenu() {
+    const close = () => {
       menu.classList.remove("is-open");
       button.classList.remove("is-active");
 
       button.setAttribute("aria-expanded", "false");
+      button.setAttribute("aria-label", "Открыть меню");
+
+      menu.inert = true;
       menu.setAttribute("aria-hidden", "true");
-    }
+    };
 
-    function toggleMenu() {
-      const isOpen = menu.classList.toggle("is-open");
+    button.addEventListener("click", () => {
+      const open = !menu.classList.contains("is-open");
 
-      button.classList.toggle("is-active", isOpen);
-      button.setAttribute("aria-expanded", String(isOpen));
-      menu.setAttribute("aria-hidden", String(!isOpen));
-    }
+      menu.classList.toggle("is-open", open);
+      button.classList.toggle("is-active", open);
 
-    button.addEventListener("click", toggleMenu);
+      button.setAttribute("aria-expanded", String(open));
+      button.setAttribute(
+        "aria-label",
+        open ? "Закрыть меню" : "Открыть меню"
+      );
 
-    $$("a", menu).forEach((link) => {
-      link.addEventListener("click", closeMenu);
+      menu.inert = !open;
+      menu.setAttribute("aria-hidden", String(!open));
     });
 
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") closeMenu();
+    menu.inert = true;
+    menu.setAttribute("aria-hidden", "true");
+
+    $$('a[href^="#"]', menu).forEach(link => {
+      link.addEventListener("click", close);
     });
 
-    document.addEventListener("click", (event) => {
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") close();
+    });
+
+    document.addEventListener("click", event => {
       if (
         !menu.contains(event.target) &&
         !button.contains(event.target)
       ) {
-        closeMenu();
+        close();
       }
     });
   }
-    function initReveal() {
-    const elements = $$(".reveal, [data-reveal]");
+
+  function initSmoothScroll() {
+    $$('a[href^="#"]').forEach(link => {
+      link.addEventListener("click", event => {
+        const selector = link.getAttribute("href");
+
+        if (!selector || selector === "#") return;
+
+        const target = $(selector);
+        if (!target) return;
+
+        event.preventDefault();
+
+        const reduced = window.matchMedia(
+          "(prefers-reduced-motion: reduce)"
+        ).matches;
+
+        target.scrollIntoView({
+          behavior: reduced ? "auto" : "smooth",
+          block: "start"
+        });
+      });
+    });
+  }
+
+  function initReveal() {
+    const elements = $$(".reveal");
 
     if (!elements.length) return;
 
-    if (!("IntersectionObserver" in window)) {
-      elements.forEach((element) => {
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (
+      reduced ||
+      !("IntersectionObserver" in window)
+    ) {
+      elements.forEach(element => {
         element.classList.add("is-visible");
       });
 
@@ -680,7 +601,7 @@
 
     const observer = new IntersectionObserver(
       (entries, currentObserver) => {
-        entries.forEach((entry) => {
+        entries.forEach(entry => {
           if (!entry.isIntersecting) return;
 
           entry.target.classList.add("is-visible");
@@ -689,156 +610,87 @@
       },
       {
         threshold: 0.12,
-        rootMargin: "0px 0px -35px 0px"
+        rootMargin: "0px 0px -32px 0px"
       }
     );
 
-    elements.forEach((element) => {
+    elements.forEach(element => {
       observer.observe(element);
     });
   }
 
   function initImages() {
-    $$("img").forEach((image) => {
-      const handleError = () => {
-        image.classList.add("image-error");
+    const image = $(".about__image");
+    const placeholder = $(".about__image-placeholder");
 
-        const wrapper = image.closest(
-          ".about__image-wrap, .hero__image-wrap"
-        );
+    if (!image) return;
 
-        if (wrapper) {
-          wrapper.classList.add("has-image-error");
-        }
+    const showFallback = () => {
+      image.classList.add("image-error");
+      setVisible(placeholder, true);
+    };
 
-        const fallback = image.parentElement?.querySelector(
-          "[data-image-fallback]"
-        );
+    const hideFallback = () => {
+      image.classList.remove("image-error");
+      setVisible(placeholder, false);
+    };
 
-        showElement(fallback, true);
-      };
+    image.addEventListener("error", showFallback);
+    image.addEventListener("load", hideFallback);
 
-      image.addEventListener("error", handleError);
-
-      if (image.complete && image.naturalWidth === 0) {
-        handleError();
+    if (image.complete) {
+      if (image.naturalWidth > 0) {
+        hideFallback();
+      } else {
+        showFallback();
       }
-
-      image.addEventListener("load", () => {
-        image.classList.remove("image-error");
-
-        const wrapper = image.closest(
-          ".about__image-wrap, .hero__image-wrap"
-        );
-
-        wrapper?.classList.remove("has-image-error");
-
-        const fallback = image.parentElement?.querySelector(
-          "[data-image-fallback]"
-        );
-
-        showElement(fallback, false);
-      });
-    });
+    }
   }
 
-  function initSmoothScroll() {
-    $$('a[href^="#"]').forEach((link) => {
-      link.addEventListener("click", (event) => {
-        const targetId = link.getAttribute("href");
+  function initScrollControls() {
+    const controls = $(".scroll-controls");
+    const down = $(".scroll-controls__button--down");
 
-        if (!targetId || targetId === "#") return;
-
-        const target = $(targetId);
-
-        if (!target) return;
-
-        event.preventDefault();
-
-        target.scrollIntoView({
-          behavior: "smooth",
-          block: "start"
-        });
-
-        if (history.replaceState) {
-          history.replaceState(null, "", targetId);
-        }
-      });
-    });
-  }
-
-  function initFloatingNavigation() {
-    const navigation = $(".floating-nav");
-
-    if (!navigation) return;
+    if (!controls) return;
 
     const update = () => {
-      navigation.classList.toggle(
+      controls.classList.toggle(
         "is-visible",
-        window.scrollY > 450
+        window.scrollY > 240
       );
+
+      if (down) {
+        const atBottom =
+          window.innerHeight + window.scrollY >=
+          document.documentElement.scrollHeight - 80;
+
+        down.href = atBottom ? "#top" : "#contacts";
+
+        down.setAttribute(
+          "aria-label",
+          atBottom ? "Наверх" : "К контактам"
+        );
+      }
     };
 
     window.addEventListener("scroll", update, {
       passive: true
     });
 
+    window.addEventListener("resize", update);
+
     update();
   }
 
-  function initHeroScroll() {
-    const hero = $(".hero");
-
-    if (!hero) return;
-
-    const background = $(".hero__background", hero);
-
-    if (!background) return;
-
-    let ticking = false;
-
-    const update = () => {
-      const scrollY = window.scrollY;
-
-      if (scrollY < window.innerHeight) {
-        background.style.transform =
-          `translate3d(0, ${scrollY * 0.16}px, 0)`;
-      }
-
-      ticking = false;
-    };
-
-    window.addEventListener("scroll", () => {
-      if (ticking) return;
-
-      ticking = true;
-      window.requestAnimationFrame(update);
-    }, { passive: true });
-  }
-
-  function initCurrentYear() {
-    const element = $("#current-year");
-
-    if (element) {
-      element.textContent = new Date().getFullYear();
-    }
-  }
-
-  function initExternalLinks() {
-    $$('a[target="_blank"]').forEach((link) => {
-      link.rel = "noopener noreferrer";
-    });
-  }
-
-  function initHeaderScroll() {
-    const header = $(".site-header");
+  function initHeader() {
+    const header = $(".header");
 
     if (!header) return;
 
     const update = () => {
       header.classList.toggle(
         "is-scrolled",
-        window.scrollY > 30
+        window.scrollY > 24
       );
     };
 
@@ -847,6 +699,14 @@
     });
 
     update();
+  }
+
+  function initCurrentYear() {
+    const year = $("#current-year");
+
+    if (year) {
+      year.textContent = String(new Date().getFullYear());
+    }
   }
 
   function init() {
@@ -862,23 +722,20 @@
     renderAddress();
     renderSchedule();
 
-    initTheme();
     initMobileMenu();
-
+    initSmoothScroll();
     initReveal();
     initImages();
-    initSmoothScroll();
 
-    initFloatingNavigation();
-    initHeroScroll();
-    initHeaderScroll();
-
+    initScrollControls();
+    initHeader();
     initCurrentYear();
-    initExternalLinks();
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
+    document.addEventListener("DOMContentLoaded", init, {
+      once: true
+    });
   } else {
     init();
   }
