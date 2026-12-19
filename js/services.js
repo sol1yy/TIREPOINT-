@@ -1,145 +1,173 @@
 
-/* =========================================
-   TIREPOINT — SERVICES
-   js/services.js
+/*
+ * TIREPOINT — КОНФИГУРАЦИЯ УСЛУГ
+ *
+ * Здесь можно:
+ * — добавлять и удалять услуги;
+ * — менять названия и описания;
+ * — указывать цены;
+ * — менять фотографии;
+ * — отключать ненужные карточки;
+ * — выбирать тип композиции карточки.
+ *
+ * Сам дизайн и поведение карточек находятся
+ * в CSS и main.js.
+ *
+ * Не редактируй HTML для обычного изменения услуг.
+ */
 
-   Добавление и удаление услуг:
-   редактируйте только этот массив.
-========================================= */
+export const SERVICES_CONFIG = {
 
-window.TIREPOINT_SERVICES = [
+  // ==========================================
+  // 1. НАСТРОЙКИ СЕКЦИИ
+  // ==========================================
 
-  /* 1. СЕЗОННАЯ ЗАМЕНА ШИН */
+  section: {
+    enabled: true,
 
-  {
-    visible: true,
+    eyebrow: "Наши услуги",
 
-    title: "Сезонная замена шин",
+    title: "Всё для ваших колёс",
 
     description:
-      "Демонтаж и установка шин при переходе на летний или зимний комплект.",
+      "Основные направления обслуживания. Состав услуг и условия уточняются непосредственно у клиента.",
 
-    price: 1500,
-
-    priceLabel: "от",
-
-    currency: "₽",
-
-    icon: `
-      <svg viewBox="0 0 48 48" fill="none"
-        xmlns="http://www.w3.org/2000/svg">
-        <circle cx="24" cy="24" r="18"
-          stroke="currentColor" stroke-width="2.5"/>
-        <circle cx="24" cy="24" r="8"
-          stroke="currentColor" stroke-width="2.5"/>
-        <path d="M24 6V16M24 32V42M6 24H16M32 24H42"
-          stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round"/>
-        <path d="M11.3 11.3L18.3 18.3M29.7 29.7L36.7 36.7M36.7 11.3L29.7 18.3M18.3 29.7L11.3 36.7"
-          stroke="currentColor" stroke-width="1.5"
-          stroke-linecap="round"/>
-      </svg>
-    `
+    // Схема расположения карточек:
+    // 1 широкая → 2 компактные → 1 широкая.
+    layout: "1-2-1",
   },
 
 
-  /* 2. БАЛАНСИРОВКА */
+  // ==========================================
+  // 2. КАРТОЧКИ УСЛУГ
+  // ==========================================
 
-  {
-    visible: true,
+  items: [
 
-    title: "Балансировка",
+    // ------------------------------------------
+    // УСЛУГА 1 — ШИРОКАЯ КАРТОЧКА
+    // ------------------------------------------
 
-    description:
-      "Проверка распределения массы колеса и устранение дисбаланса.",
+    {
+      id: "tire-fitting",
 
-    price: 600,
+      enabled: true,
 
-    priceLabel: "от",
+      layout: "wide",
 
-    currency: "₽",
+      title: "Сезонная замена шин",
 
-    icon: `
-      <svg viewBox="0 0 48 48" fill="none"
-        xmlns="http://www.w3.org/2000/svg">
-        <circle cx="24" cy="24" r="18"
-          stroke="currentColor" stroke-width="2.5"/>
-        <circle cx="24" cy="24" r="6"
-          stroke="currentColor" stroke-width="2.5"/>
-        <path d="M24 6V18M24 30V42M6 24H18M30 24H42"
-          stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round"/>
-        <path d="M14 14L18 18M30 30L34 34M34 14L30 18M18 30L14 34"
-          stroke="currentColor" stroke-width="2"
-          stroke-linecap="round"/>
-      </svg>
-    `
-  },
+      description:
+        "Замена автомобильных шин при переходе на сезонный комплект. Подробности выполнения работ и условия обслуживания можно указать здесь.",
 
+      // Пустая строка — цена не отображается.
+      price: "",
 
-  /* 3. РЕМОНТ ШИН */
+      priceLabel: "Стоимость",
 
-  {
-    visible: true,
+      // Путь к фотографии относительно index.html.
+      // Например: assets/images/service-tire-fitting.jpg
+      image: "",
 
-    title: "Ремонт шин",
+      imageAlt: "Сезонная замена автомобильных шин",
 
-    description:
-      "Устранение повреждений шин с предварительной оценкой возможности ремонта.",
+      // Идентификатор авторской SVG-иконки.
+      icon: "tire-fitting",
 
-    price: 500,
-
-    priceLabel: "от",
-
-    currency: "₽",
-
-    icon: `
-      <svg viewBox="0 0 48 48" fill="none"
-        xmlns="http://www.w3.org/2000/svg">
-        <path d="M29 9L39 19L19 39L9 29L29 9Z"
-          stroke="currentColor" stroke-width="2.5"
-          stroke-linejoin="round"/>
-        <path d="M25 13L35 23M21 17L31 27M17 21L27 31"
-          stroke="currentColor" stroke-width="2"
-          stroke-linecap="round"/>
-        <path d="M8 40L14 34"
-          stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round"/>
-      </svg>
-    `
-  },
+      // Дополнительная подпись.
+      label: "01",
+    },
 
 
-  /* 4. ХРАНЕНИЕ ШИН */
+    // ------------------------------------------
+    // УСЛУГА 2 — КОМПАКТНАЯ КАРТОЧКА
+    // ------------------------------------------
 
-  {
-    visible: true,
+    {
+      id: "balancing",
 
-    title: "Хранение шин",
+      enabled: true,
 
-    description:
-      "Сезонное хранение комплекта шин при наличии соответствующей услуги.",
+      layout: "compact",
 
-    price: 2500,
+      title: "Балансировка",
 
-    priceLabel: "от",
+      description:
+        "Балансировка колёс для корректной работы колёсного узла. Дополнительные особенности услуги можно указать в описании.",
 
-    currency: "₽",
+      price: "",
 
-    icon: `
-      <svg viewBox="0 0 48 48" fill="none"
-        xmlns="http://www.w3.org/2000/svg">
-        <rect x="8" y="8" width="32" height="32" rx="5"
-          stroke="currentColor" stroke-width="2.5"/>
-        <circle cx="24" cy="24" r="9"
-          stroke="currentColor" stroke-width="2.5"/>
-        <circle cx="24" cy="24" r="3"
-          stroke="currentColor" stroke-width="2"/>
-        <path d="M24 15V21M24 27V33M15 24H21M27 24H33"
-          stroke="currentColor" stroke-width="2"
-          stroke-linecap="round"/>
-      </svg>
-    `
-  }
+      priceLabel: "Стоимость",
 
-];
+      image: "",
+
+      imageAlt: "Балансировка автомобильного колеса",
+
+      icon: "balancing",
+
+      label: "02",
+    },
+
+
+    // ------------------------------------------
+    // УСЛУГА 3 — КОМПАКТНАЯ КАРТОЧКА
+    // ------------------------------------------
+
+    {
+      id: "tire-repair",
+
+      enabled: true,
+
+      layout: "compact",
+
+      title: "Ремонт шин",
+
+      description:
+        "Работы по устранению повреждений шин. Конкретные виды ремонта и ограничения указываются после согласования с клиентом.",
+
+      price: "",
+
+      priceLabel: "Стоимость",
+
+      image: "",
+
+      imageAlt: "Ремонт автомобильной шины",
+
+      icon: "tire-repair",
+
+      label: "03",
+    },
+
+
+    // ------------------------------------------
+    // УСЛУГА 4 — ШИРОКАЯ КАРТОЧКА
+    // ------------------------------------------
+
+    {
+      id: "tire-storage",
+
+      enabled: true,
+
+      layout: "wide",
+
+      title: "Сезонное хранение",
+
+      description:
+        "Хранение сезонного комплекта шин между периодами эксплуатации. Условия, доступность и стоимость услуги заполняются после согласования с клиентом.",
+
+      price: "",
+
+      priceLabel: "Стоимость",
+
+      image: "",
+
+      imageAlt: "Сезонное хранение автомобильных шин",
+
+      icon: "tire-storage",
+
+      label: "04",
+    },
+
+  ],
+
+};
