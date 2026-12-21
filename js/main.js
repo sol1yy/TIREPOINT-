@@ -1,10 +1,16 @@
-
 /*
  * TIREPOINT — MAIN ENGINE
  * Часть 1/4
  *
- * Импорты, DOM-инструменты, настройки,
- * шапка, навигация и цветовая тема.
+ * Основа движка:
+ * - импорты конфигураций;
+ * - DOM-инструменты;
+ * - безопасная работа с данными;
+ * - применение настроек;
+ * - цветовая тема;
+ * - шапка и мобильная навигация;
+ * - первый экран;
+ * - фирменная лента.
  */
 
 import { SITE_CONFIG } from "./config.js";
@@ -13,13 +19,17 @@ import { CONTENT_CONFIG } from "./content.js";
 
 
 // ==================================================
-// 1. ОСНОВНЫЕ DOM-ИНСТРУМЕНТЫ
+// 1. DOM И ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
 // ==================================================
 
 const $ = (selector, root = document) =>
   root.querySelector(selector);
 
-const createElement = (tag, className = "", text = "") => {
+const $$ = (selector, root = document) =>
+  Array.from(root.querySelectorAll(selector));
+
+
+function createElement(tag, className = "", text = "") {
   const element = document.createElement(tag);
 
   if (className) {
@@ -31,54 +41,53 @@ const createElement = (tag, className = "", text = "") => {
   }
 
   return element;
-};
+}
 
-const appendText = (parent, tag, className, text) => {
+
+function appendText(parent, tag, className, text) {
   const element = createElement(tag, className, text);
+
   parent.append(element);
+
   return element;
-};
+}
 
-const isEnabled = (item) =>
-  Boolean(item) && item.enabled !== false;
 
-const hasText = (value) =>
-  typeof value === "string" && value.trim().length > 0;
+function isEnabled(item) {
+  return Boolean(item) && item.enabled !== false;
+}
 
-const getImagePath = (value) =>
-  hasText(value) ? value.trim() : "";
 
-const getPhone = (value) =>
-  typeof value === "string"
-    ? value.replace(/[^\d+]/g, "")
-    : "";
+function hasText(value) {
+  return (
+    typeof value === "string" &&
+    value.trim().length > 0
+  );
+}
 
-const getRoot = (selector) => {
-  const element = $(selector);
 
-  if (!element) {
-    throw new Error(
-      `TIREPOINT: Не найден контейнер ${selector}`
-    );
+function cleanText(value, fallback = "") {
+  return hasText(value)
+    ? value.trim()
+    : fallback;
+}
+
+
+function getArray(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+
+function getNumber(value, fallback, min, max) {
+  const number = Number(value);
+
+  if (!Number.isFinite(number)) {
+    return fallback;
   }
 
-  return element;
-};
+  return Math.min(max, Math.max(min, number));
+}
 
-
-// ==================================================
-// 2. КОРНЕВЫЕ КОНТЕЙНЕРЫ
-// ==================================================
-
-const headerRoot = getRoot("#site-header");
-const contentRoot = getRoot("#site-content");
-const footerRoot = getRoot("#site-footer");
-const overlayRoot = getRoot("#site-overlays");
-
-
-// ==================================================
-// 3. ОБЩИЕ ФУНКЦИИ СОЗДАНИЯ ЭЛЕМЕНТОВ
-// ==================================================
 
 function createSection(id, className = "") {
   const section = createElement("section", className);
@@ -89,17 +98,22 @@ function createSection(id, className = "") {
   return section;
 }
 
+
 function createEyebrow(text) {
   return createElement("p", "section-eyebrow", text);
 }
 
+
 function createHeading(text, level = 2, className = "") {
+  const safeLevel = Math.min(6, Math.max(1, level));
+
   return createElement(
-    `h${level}`,
+    `h${safeLevel}`,
     className,
     text
   );
 }
+
 
 function createButton(text, className, action) {
   const button = createElement(
@@ -117,26 +131,49 @@ function createButton(text, className, action) {
   return button;
 }
 
-function createImage(src, alt, className = "") {
+
+function createLink(text, href, className = "") {
+  if (!hasText(href)) {
+    return null;
+  }
+
+  const link = createElement("a", className, text);
+
+  link.href = href.trim();
+
+  return link;
+}
+
+
+function createImage(src, alt = "", className = "") {
   if (!hasText(src)) {
     return null;
   }
 
   const image = createElement("img", className);
 
-  image.src = getImagePath(src);
-  image.alt = alt || "";
+  image.src = src.trim();
+  image.alt = cleanText(alt);
   image.loading = "lazy";
   image.decoding = "async";
 
   image.addEventListener(
     "error",
-    () => image.remove(),
+    () => {
+      const parent = image.parentElement;
+
+      if (parent) {
+        parent.classList.add("has-image-error");
+      }
+
+      image.remove();
+    },
     { once: true }
   );
 
   return image;
 }
+
 
 function createPlaceholder(label = "Фотография") {
   const placeholder = createElement(
@@ -144,8 +181,8 @@ function createPlaceholder(label = "Фотография") {
     "media-placeholder"
   );
 
-  placeholder.setAttribute("aria-label", label);
   placeholder.setAttribute("role", "img");
+  placeholder.setAttribute("aria-label", label);
 
   appendText(
     placeholder,
@@ -157,17 +194,6 @@ function createPlaceholder(label = "Фотография") {
   return placeholder;
 }
 
-function createLink(text, href, className = "") {
-  if (!hasText(href)) {
-    return null;
-  }
-
-  const link = createElement("a", className, text);
-
-  link.href = href;
-
-  return link;
-}
 
 function addSectionIntro(
   section,
@@ -203,8 +229,83 @@ function addSectionIntro(
 }
 
 
+function getSafePhone(value) {
+  if (!hasText(value)) {
+    return "";
+  }
+
+  const phone = value.trim().replace(/[^\d+]/g, "");
+
+  if (!/^\+?\d{6,15}$/.test(phone)) {
+    return "";
+  }
+
+  return phone;
+}
+
+
+function getSafeExternalUrl(value) {
+  if (!hasText(value)) {
+    return "";
+  }
+
+  try {
+    const url = new URL(value.trim(), window.location.href);
+
+    if (
+      url.protocol !== "https:" &&
+      url.protocol !== "http:"
+    ) {
+      return "";
+    }
+
+    return url.href;
+  } catch {
+    return "";
+  }
+}
+
+
 // ==================================================
-// 4. ПРИМЕНЕНИЕ НАСТРОЕК САЙТА
+// 2. ПРОВЕРКА КОРНЕВЫХ КОНТЕЙНЕРОВ
+// ==================================================
+
+function getRoot(selector) {
+  const element = $(selector);
+
+  if (!element) {
+    throw new Error(
+      `TIREPOINT: Не найден обязательный контейнер ${selector}`
+    );
+  }
+
+  return element;
+}
+
+
+const headerRoot = getRoot("#site-header");
+const contentRoot = getRoot("#site-content");
+const footerRoot = getRoot("#site-footer");
+const overlayRoot = getRoot("#site-overlays");
+
+
+// ==================================================
+// 3. СОСТОЯНИЕ ДВИЖКА
+// ==================================================
+
+const state = {
+  currentTheme: "dark",
+  mobileMenuOpen: false,
+  selectedService: null,
+  lightbox: null,
+  gallery: null,
+  animationFrame: null,
+  initialized: false
+};
+
+
+// ==================================================
+// 4. ПРИМЕНЕНИЕ ОБЩИХ НАСТРОЕК
 // ==================================================
 
 function applySiteSettings() {
@@ -213,71 +314,169 @@ function applySiteSettings() {
   const seo = SITE_CONFIG.seo || {};
 
   document.documentElement.lang =
-    general.language || "ru";
+    cleanText(general.language, "ru");
 
   if (hasText(seo.title)) {
-    document.title = seo.title;
+    document.title = seo.title.trim();
   }
 
-  const description = $(
+  const descriptionMeta = $(
     'meta[name="description"]'
   );
 
-  if (description && hasText(seo.description)) {
-    description.content = seo.description;
+  if (descriptionMeta && hasText(seo.description)) {
+    descriptionMeta.content = seo.description.trim();
   }
 
-  const themeColor = $(
+  const themeMeta = $(
     'meta[name="theme-color"]'
   );
 
-  if (themeColor && hasText(theme.graphite)) {
-    themeColor.content = theme.graphite;
-  }
-
-  const defaultTheme =
+  state.currentTheme =
     theme.defaultMode === "light"
       ? "light"
       : "dark";
 
   document.documentElement.dataset.theme =
-    defaultTheme;
+    state.currentTheme;
 
-  document.documentElement.style.setProperty(
+  const rootStyle = document.documentElement.style;
+
+  rootStyle.setProperty(
     "--color-graphite",
-    theme.graphite || "#202326"
+    cleanText(theme.graphite, "#202326")
   );
 
-  document.documentElement.style.setProperty(
+  rootStyle.setProperty(
     "--color-ash",
-    theme.ash || "#55585A"
+    cleanText(theme.ash, "#55585A")
   );
 
-  document.documentElement.style.setProperty(
+  rootStyle.setProperty(
     "--color-orange",
-    theme.orange || "#F47B20"
+    cleanText(theme.orange, "#F47B20")
   );
 
-  document.documentElement.style.setProperty(
+  rootStyle.setProperty(
     "--color-warm-white",
-    theme.warmWhite || "#F5F4F0"
+    cleanText(theme.warmWhite, "#F5F4F0")
+  );
+
+  if (themeMeta) {
+    themeMeta.content =
+      state.currentTheme === "dark"
+        ? cleanText(theme.graphite, "#202326")
+        : cleanText(theme.warmWhite, "#F5F4F0");
+  }
+}
+
+
+// ==================================================
+// 5. ЦВЕТОВАЯ ТЕМА
+// ==================================================
+
+function updateThemeButton() {
+  const button = $(".theme-toggle", headerRoot);
+
+  if (!button) return;
+
+  button.setAttribute(
+    "aria-pressed",
+    String(state.currentTheme === "light")
+  );
+}
+
+
+function toggleTheme() {
+  const themeConfig = SITE_CONFIG.theme || {};
+
+  if (themeConfig.allowThemeSwitch === false) {
+    return;
+  }
+
+  state.currentTheme =
+    state.currentTheme === "dark"
+      ? "light"
+      : "dark";
+
+  document.documentElement.dataset.theme =
+    state.currentTheme;
+
+  const themeMeta = $(
+    'meta[name="theme-color"]'
+  );
+
+  if (themeMeta) {
+    themeMeta.content =
+      state.currentTheme === "dark"
+        ? cleanText(themeConfig.graphite, "#202326")
+        : cleanText(themeConfig.warmWhite, "#F5F4F0");
+  }
+
+  updateThemeButton();
+}
+
+
+// ==================================================
+// 6. МОБИЛЬНАЯ НАВИГАЦИЯ
+// ==================================================
+
+function closeMobileMenu() {
+  const header = $(".site-header", headerRoot);
+
+  if (!header) return;
+
+  state.mobileMenuOpen = false;
+
+  header.classList.remove("menu-open");
+
+  const button = $(".menu-toggle", header);
+
+  if (button) {
+    button.setAttribute("aria-expanded", "false");
+    button.setAttribute("aria-label", "Открыть меню");
+  }
+}
+
+
+function toggleMobileMenu() {
+  const header = $(".site-header", headerRoot);
+
+  if (!header) return;
+
+  const button = $(".menu-toggle", header);
+
+  if (!button) return;
+
+  state.mobileMenuOpen = !state.mobileMenuOpen;
+
+  header.classList.toggle(
+    "menu-open",
+    state.mobileMenuOpen
+  );
+
+  button.setAttribute(
+    "aria-expanded",
+    String(state.mobileMenuOpen)
+  );
+
+  button.setAttribute(
+    "aria-label",
+    state.mobileMenuOpen
+      ? "Закрыть меню"
+      : "Открыть меню"
   );
 }
 
 
 // ==================================================
-// 5. ШАПКА И НАВИГАЦИЯ
+// 7. ШАПКА И НАВИГАЦИЯ
 // ==================================================
 
 function renderHeader() {
-  const navigation =
-    SITE_CONFIG.navigation || {};
-
-  const general =
-    SITE_CONFIG.general || {};
-
-  const theme =
-    SITE_CONFIG.theme || {};
+  const navigation = SITE_CONFIG.navigation || {};
+  const general = SITE_CONFIG.general || {};
+  const theme = SITE_CONFIG.theme || {};
 
   const header = createElement(
     "header",
@@ -294,18 +493,26 @@ function renderHeader() {
   const logo = createElement(
     "a",
     "site-logo",
-    general.name || "TIREPOINT"
+    cleanText(general.name, "TIREPOINT")
   );
 
   logo.href = "#top";
-  logo.setAttribute(
-    "aria-label",
-    "На главную"
-  );
+  logo.setAttribute("aria-label", "На главную");
 
   inner.append(logo);
 
-  if (navigation.enabled !== false) {
+  const validItems = getArray(navigation.items)
+    .filter((item) =>
+      isEnabled(item) &&
+      hasText(item.label) &&
+      hasText(item.target)
+    );
+
+  const hasNavigation =
+    navigation.enabled !== false &&
+    validItems.length > 0;
+
+  if (hasNavigation) {
     const nav = createElement(
       "nav",
       "main-navigation"
@@ -318,39 +525,35 @@ function renderHeader() {
       "Основная навигация"
     );
 
-    const navList = createElement(
+    const list = createElement(
       "ul",
       "navigation-list"
     );
 
-    (navigation.items || [])
-      .filter(isEnabled)
-      .forEach((item) => {
-        if (!hasText(item.target)) return;
+    validItems.forEach((item) => {
+      const li = createElement(
+        "li",
+        "navigation-item"
+      );
 
-        const li = createElement(
-          "li",
-          "navigation-item"
-        );
+      const link = createLink(
+        item.label,
+        item.target,
+        "navigation-link"
+      );
 
-        const link = createLink(
-          item.label,
-          item.target,
-          "navigation-link"
-        );
+      if (!link) return;
 
-        if (!link) return;
+      link.addEventListener(
+        "click",
+        closeMobileMenu
+      );
 
-        link.addEventListener(
-          "click",
-          closeMobileMenu
-        );
+      li.append(link);
+      list.append(li);
+    });
 
-        li.append(link);
-        navList.append(li);
-      });
-
-    nav.append(navList);
+    nav.append(list);
     inner.append(nav);
   }
 
@@ -371,139 +574,49 @@ function renderHeader() {
       "Переключить цветовую тему"
     );
 
-    themeButton.setAttribute(
-      "aria-pressed",
-      "false"
-    );
-
     controls.append(themeButton);
   }
 
-  const menuButton = createButton(
-    "Меню",
-    "menu-toggle",
-    toggleMobileMenu
-  );
+  if (hasNavigation) {
+    const menuButton = createButton(
+      "Меню",
+      "menu-toggle",
+      toggleMobileMenu
+    );
 
-  menuButton.setAttribute(
-    "aria-controls",
-    "main-navigation"
-  );
+    menuButton.setAttribute(
+      "aria-controls",
+      "main-navigation"
+    );
 
-  menuButton.setAttribute(
-    "aria-expanded",
-    "false"
-  );
+    menuButton.setAttribute(
+      "aria-expanded",
+      "false"
+    );
 
-  menuButton.setAttribute(
-    "aria-label",
-    "Открыть меню"
-  );
+    menuButton.setAttribute(
+      "aria-label",
+      "Открыть меню"
+    );
 
-  controls.append(menuButton);
+    controls.append(menuButton);
+  }
+
   inner.append(controls);
-
   header.append(inner);
-  headerRoot.append(header);
 
-  // Закрытие меню при нажатии за его пределами.
+  headerRoot.replaceChildren(header);
+
   document.addEventListener("click", (event) => {
     if (
-      header.classList.contains("menu-open") &&
+      state.mobileMenuOpen &&
       !header.contains(event.target)
     ) {
       closeMobileMenu();
     }
   });
-
-  // Закрытие меню клавишей Escape.
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      closeMobileMenu();
-      closeLightbox();
-    }
-  });
 }
 
-
-// ==================================================
-// 6. МОБИЛЬНОЕ МЕНЮ
-// ==================================================
-
-function toggleMobileMenu() {
-  const header = $(".site-header");
-
-  if (!header) return;
-
-  const button = $(".menu-toggle", header);
-
-  const isOpen =
-    header.classList.toggle("menu-open");
-
-  button?.setAttribute(
-    "aria-expanded",
-    String(isOpen)
-  );
-
-  button?.setAttribute(
-    "aria-label",
-    isOpen ? "Закрыть меню" : "Открыть меню"
-  );
-}
-
-function closeMobileMenu() {
-  const header = $(".site-header");
-
-  if (!header) return;
-
-  header.classList.remove("menu-open");
-
-  $(".menu-toggle", header)?.setAttribute(
-    "aria-expanded",
-    "false"
-  );
-
-  $(".menu-toggle", header)?.setAttribute(
-    "aria-label",
-    "Открыть меню"
-  );
-}
-
-
-// ==================================================
-// 7. ПЕРЕКЛЮЧЕНИЕ ЦВЕТОВОЙ ТЕМЫ
-// ==================================================
-
-function toggleTheme() {
-  const root = document.documentElement;
-
-  const nextTheme =
-    root.dataset.theme === "dark"
-      ? "light"
-      : "dark";
-
-  root.dataset.theme = nextTheme;
-
-  const button = $(".theme-toggle");
-
-  if (button) {
-    button.setAttribute(
-      "aria-pressed",
-      String(nextTheme === "light")
-    );
-  }
-
-  const themeColor = $(
-    'meta[name="theme-color"]'
-  );
-
-  if (themeColor) {
-    themeColor.content =
-      nextTheme === "dark"
-        ? SITE_CONFIG.theme.graphite
-        : SITE_CONFIG.theme.warmWhite;
-  }
-}
 
 // ==================================================
 // 8. ПЕРВЫЙ ЭКРАН — HERO
@@ -529,28 +642,44 @@ function renderHero() {
     "hero-content"
   );
 
-  if (Array.isArray(config.titleParts)) {
-    const title = createElement(
-      "h1",
+  const titleParts = getArray(config.titleParts);
+
+  if (titleParts.length) {
+    const title = createHeading(
+      "",
+      1,
       "hero-title"
     );
 
-    config.titleParts.forEach((part) => {
+    titleParts.forEach((part) => {
       if (typeof part === "string") {
         title.append(
           document.createTextNode(part)
         );
+
         return;
       }
 
-      if (part && typeof part === "object") {
-        const span = createElement(
+      if (!part || typeof part !== "object") {
+        return;
+      }
+
+      const text = cleanText(part.text);
+
+      if (!text) return;
+
+      if (part.accent) {
+        const accent = createElement(
           "span",
           "hero-title__accent",
-          part.accent || part.text || ""
+          text
         );
 
-        title.append(span);
+        title.append(accent);
+      } else {
+        title.append(
+          document.createTextNode(text)
+        );
       }
     });
 
@@ -574,75 +703,87 @@ function renderHero() {
     );
   }
 
-  if (Array.isArray(config.points)) {
-    const points = createElement(
+  const points = getArray(config.points)
+    .filter((item) =>
+      isEnabled(item) &&
+      (
+        hasText(item.title) ||
+        hasText(item.description)
+      )
+    );
+
+  if (points.length) {
+    const pointsContainer = createElement(
       "div",
       "hero-points"
     );
 
-    config.points
-      .filter(isEnabled)
-      .forEach((item, index) => {
-        const point = createElement(
-          "article",
-          "hero-point"
-        );
+    points.forEach((item, index) => {
+      const point = createElement(
+        "article",
+        "hero-point"
+      );
 
+      appendText(
+        point,
+        "span",
+        "hero-point__number",
+        String(index + 1).padStart(2, "0")
+      );
+
+      const pointContent = createElement(
+        "div",
+        "hero-point__content"
+      );
+
+      if (hasText(item.title)) {
         appendText(
-          point,
-          "span",
-          "hero-point__number",
-          String(index + 1).padStart(2, "0")
+          pointContent,
+          "h3",
+          "hero-point__title",
+          item.title
         );
+      }
 
-        const pointContent = createElement(
-          "div",
-          "hero-point__content"
+      if (hasText(item.description)) {
+        appendText(
+          pointContent,
+          "p",
+          "hero-point__description",
+          item.description
         );
+      }
 
-        if (hasText(item.title)) {
-          appendText(
-            pointContent,
-            "h3",
-            "hero-point__title",
-            item.title
-          );
-        }
+      point.append(pointContent);
+      pointsContainer.append(point);
+    });
 
-        if (hasText(item.description)) {
-          appendText(
-            pointContent,
-            "p",
-            "hero-point__description",
-            item.description
-          );
-        }
-
-        point.append(pointContent);
-        points.append(point);
-      });
-
-    content.append(points);
+    content.append(pointsContainer);
   }
 
-  const actions = createElement(
-    "div",
-    "hero-actions"
-  );
+  const buttonConfig = config.button || {};
 
-  if (hasText(config.cta)) {
+  if (
+    isEnabled(buttonConfig) &&
+    hasText(buttonConfig.text) &&
+    hasText(buttonConfig.target)
+  ) {
+    const actions = createElement(
+      "div",
+      "hero-actions"
+    );
+
     const button = createLink(
-      config.cta,
-      config.target || "#services",
+      buttonConfig.text,
+      buttonConfig.target,
       "button button-primary"
     );
 
     if (button) {
       actions.append(button);
+      content.append(actions);
     }
   }
-
-  content.append(actions);
 
   const visual = createElement(
     "div",
@@ -679,12 +820,20 @@ function renderTicker() {
 
   if (!isEnabled(config)) return;
 
-  const repetitions = Math.max(
+  const text = cleanText(config.text, "TIREPOINT");
+
+  const repetitions = getNumber(
+    config.repetitions,
+    8,
     2,
-    Math.min(
-      12,
-      Number(config.repetitions) || 8
-    )
+    12
+  );
+
+  const speed = getNumber(
+    config.speed,
+    35,
+    10,
+    120
   );
 
   const section = createElement(
@@ -694,7 +843,7 @@ function renderTicker() {
 
   section.setAttribute(
     "aria-label",
-    "TIREPOINT"
+    text
   );
 
   const track = createElement(
@@ -707,10 +856,12 @@ function renderTicker() {
     "ticker-group"
   );
 
-  const text = config.text || "TIREPOINT";
-  const separator = config.separator || "•";
+  const separator = cleanText(
+    config.separator,
+    "•"
+  );
 
-  for (let i = 0; i < repetitions; i += 1) {
+  for (let index = 0; index < repetitions; index += 1) {
     const item = createElement(
       "span",
       "ticker-item"
@@ -735,15 +886,13 @@ function renderTicker() {
 
   const duplicate = group.cloneNode(true);
 
-  duplicate.setAttribute("aria-hidden", "true");
+  duplicate.setAttribute(
+    "aria-hidden",
+    "true"
+  );
 
   track.append(group, duplicate);
   section.append(track);
-
-  const speed = Math.max(
-    10,
-    Math.min(120, Number(config.speed) || 35)
-  );
 
   section.style.setProperty(
     "--ticker-duration",
@@ -756,10 +905,8 @@ function renderTicker() {
 
   contentRoot.append(section);
 }
-
-
 // ==================================================
-// 10. БЛОК УСЛУГ
+// 10. УСЛУГИ
 // ==================================================
 
 function renderServices() {
@@ -767,7 +914,7 @@ function renderServices() {
 
   if (!isEnabled(config)) return;
 
-  const items = (SERVICES_CONFIG.items || [])
+  const items = getArray(SERVICES_CONFIG.items)
     .filter(isEnabled);
 
   if (!items.length) return;
@@ -789,9 +936,10 @@ function renderServices() {
     "services-grid"
   );
 
-  const layout = config.layout || "1-2-1";
-
-  grid.dataset.layout = layout;
+  grid.dataset.layout = cleanText(
+    config.layout,
+    "1-2-1"
+  );
 
   items.forEach((item, index) => {
     const card = createElement(
@@ -799,19 +947,23 @@ function renderServices() {
       "service-card"
     );
 
-    card.dataset.serviceId =
-      item.id || `service-${index + 1}`;
-
-    if (hasText(item.size)) {
-      card.dataset.size = item.size;
-    }
-
-    const button = createElement(
-      "button",
-      "service-card__button"
+    const serviceId = cleanText(
+      item.id,
+      `service-${index + 1}`
     );
 
-    button.type = "button";
+    card.dataset.serviceId = serviceId;
+
+    const cardLayout = item.layout || item.size;
+
+    if (hasText(cardLayout)) {
+      card.dataset.size = cardLayout;
+    }
+
+    const button = createButton(
+      "",
+      "service-card__button"
+    );
 
     button.setAttribute(
       "aria-pressed",
@@ -820,10 +972,10 @@ function renderServices() {
 
     button.setAttribute(
       "aria-label",
-      `Выбрать услугу: ${item.title || "Услуга"}`
+      `Выбрать услугу: ${cleanText(item.title, "Услуга")}`
     );
 
-    const imageWrapper = createElement(
+    const media = createElement(
       "div",
       "service-card__media"
     );
@@ -834,13 +986,9 @@ function renderServices() {
       "service-card__image"
     );
 
-    if (image) {
-      imageWrapper.append(image);
-    } else {
-      imageWrapper.append(
-        createPlaceholder("Фото услуги")
-      );
-    }
+    media.append(
+      image || createPlaceholder("Фото услуги")
+    );
 
     const body = createElement(
       "div",
@@ -891,12 +1039,28 @@ function renderServices() {
     }
 
     if (hasText(item.price)) {
+      const price = createElement(
+        "div",
+        "service-card__price"
+      );
+
+      if (hasText(item.priceLabel)) {
+        appendText(
+          price,
+          "span",
+          "service-card__price-label",
+          item.priceLabel
+        );
+      }
+
       appendText(
-        body,
+        price,
         "span",
-        "service-card__price",
+        "service-card__price-value",
         item.price
       );
+
+      body.append(price);
     }
 
     const indicator = createElement(
@@ -909,18 +1073,8 @@ function renderServices() {
       "true"
     );
 
-    button.append(
-      imageWrapper,
-      body,
-      indicator
-    );
-
+    button.append(media, body, indicator);
     card.append(button);
-
-    button.addEventListener("click", () => {
-      selectServiceCard(card, grid);
-    });
-
     grid.append(card);
   });
 
@@ -928,57 +1082,68 @@ function renderServices() {
   contentRoot.append(section);
 
   enableServiceCardMotion(grid);
+  enableServiceCardSelection(grid);
 }
 
 
 // ==================================================
-// 11. ВЫБОР КАРТОЧКИ УСЛУГИ
+// 11. ВЫБОР КАРТОЧЕК УСЛУГ
 // ==================================================
 
-function selectServiceCard(card, grid) {
-  const wasSelected =
-    card.classList.contains("is-selected");
-
-  grid.querySelectorAll(
-    ".service-card.is-selected"
-  ).forEach((selected) => {
-    selected.classList.remove("is-selected");
-
-    const button = $(
-      ".service-card__button",
-      selected
+function enableServiceCardSelection(grid) {
+  grid.addEventListener("click", (event) => {
+    const button = event.target.closest(
+      ".service-card__button"
     );
 
-    button?.setAttribute(
+    if (!button || !grid.contains(button)) {
+      return;
+    }
+
+    const card = button.closest(".service-card");
+
+    if (!card) return;
+
+    const wasSelected =
+      card.classList.contains("is-selected");
+
+    $$(".service-card", grid).forEach((item) => {
+      item.classList.remove("is-selected");
+
+      const itemButton = $(
+        ".service-card__button",
+        item
+      );
+
+      itemButton?.setAttribute(
+        "aria-pressed",
+        "false"
+      );
+    });
+
+    state.selectedService = null;
+
+    if (wasSelected) return;
+
+    card.classList.add("is-selected");
+
+    button.setAttribute(
       "aria-pressed",
-      "false"
+      "true"
     );
+
+    state.selectedService =
+      card.dataset.serviceId || null;
   });
-
-  if (wasSelected) return;
-
-  card.classList.add("is-selected");
-
-  const button = $(
-    ".service-card__button",
-    card
-  );
-
-  button?.setAttribute(
-    "aria-pressed",
-    "true"
-  );
 }
 
 
 // ==================================================
-// 12. ДВИЖЕНИЕ КАРТОЧЕК ЗА КУРСОРОМ И ПАЛЬЦЕМ
+// 12. ДВИЖЕНИЕ КАРТОЧЕК УСЛУГ
 // ==================================================
 
 function enableServiceCardMotion(grid) {
-  const cards = grid.querySelectorAll(
-    ".service-card"
-  );
+  const cards = $$(".service-card", grid);
 
   cards.forEach((card) => {
     const button = $(
@@ -993,90 +1158,72 @@ function enableServiceCardMotion(grid) {
     const resetMotion = () => {
       pointerActive = false;
 
+      card.classList.remove("is-pressed");
+
       card.style.removeProperty("--card-rotate-x");
       card.style.removeProperty("--card-rotate-y");
       card.style.removeProperty("--card-pointer-x");
       card.style.removeProperty("--card-pointer-y");
     };
 
-    button.addEventListener(
-      "pointerdown",
-      () => {
-        pointerActive = true;
-        card.classList.add("is-pressed");
+    button.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "mouse" && event.button !== 0) {
+        return;
       }
-    );
 
-    button.addEventListener(
-      "pointermove",
-      (event) => {
-        if (!pointerActive) return;
+      pointerActive = true;
 
-        const rect = card.getBoundingClientRect();
+      card.classList.add("is-pressed");
+    });
 
-        if (!rect.width || !rect.height) return;
+    button.addEventListener("pointermove", (event) => {
+      if (!pointerActive) return;
 
-        const x =
-          (event.clientX - rect.left) / rect.width;
+      if (event.pointerType === "touch") return;
 
-        const y =
-          (event.clientY - rect.top) / rect.height;
+      const rect = card.getBoundingClientRect();
 
-        const rotateY = (x - 0.5) * 5;
-        const rotateX = (0.5 - y) * 5;
+      if (!rect.width || !rect.height) return;
 
-        card.style.setProperty(
-          "--card-rotate-x",
-          `${rotateX}deg`
-        );
+      const x = Math.max(
+        0,
+        Math.min(1, (event.clientX - rect.left) / rect.width)
+      );
 
-        card.style.setProperty(
-          "--card-rotate-y",
-          `${rotateY}deg`
-        );
+      const y = Math.max(
+        0,
+        Math.min(1, (event.clientY - rect.top) / rect.height)
+      );
 
-        card.style.setProperty(
-          "--card-pointer-x",
-          `${x * 100}%`
-        );
+      card.style.setProperty(
+        "--card-rotate-x",
+        `${(0.5 - y) * 5}deg`
+      );
 
-        card.style.setProperty(
-          "--card-pointer-y",
-          `${y * 100}%`
-        );
-      }
-    );
+      card.style.setProperty(
+        "--card-rotate-y",
+        `${(x - 0.5) * 5}deg`
+      );
 
-    button.addEventListener(
-      "pointerup",
-      () => {
-        pointerActive = false;
-        card.classList.remove("is-pressed");
-      }
-    );
+      card.style.setProperty(
+        "--card-pointer-x",
+        `${x * 100}%`
+      );
 
-    button.addEventListener(
-      "pointercancel",
-      () => {
-        resetMotion();
-        card.classList.remove("is-pressed");
-      }
-    );
+      card.style.setProperty(
+        "--card-pointer-y",
+        `${y * 100}%`
+      );
+    });
 
-    button.addEventListener(
-      "pointerleave",
-      () => {
-        resetMotion();
-        card.classList.remove("is-pressed");
-      }
-    );
-
-    button.addEventListener(
-      "blur",
-      resetMotion
-    );
+    button.addEventListener("pointerup", resetMotion);
+    button.addEventListener("pointercancel", resetMotion);
+    button.addEventListener("lostpointercapture", resetMotion);
+    button.addEventListener("pointerleave", resetMotion);
+    button.addEventListener("blur", resetMotion);
   });
 }
+
 
 // ==================================================
 // 13. БЛОК «О КОМПАНИИ»
@@ -1143,17 +1290,13 @@ function renderAbout() {
 
   const image = createImage(
     config.image,
-    config.imageAlt || "Автомобиль",
+    config.imageAlt || "О компании",
     "about-image"
   );
 
-  if (image) {
-    visual.append(image);
-  } else {
-    visual.append(
-      createPlaceholder("Дополнительное фото")
-    );
-  }
+  visual.append(
+    image || createPlaceholder("Фотография компании")
+  );
 
   container.append(content, visual);
   section.append(container);
@@ -1163,16 +1306,403 @@ function renderAbout() {
 
 
 // ==================================================
-// 14. ГАЛЕРЕЯ — ПОДГОТОВКА
+// 14. СОСТОЯНИЕ ГАЛЕРЕИ
 // ==================================================
 
-let galleryState = null;
-let lightboxState = null;
+function createGalleryState() {
+  return {
+    track: null,
+    viewport: null,
+    cards: [],
+    items: [],
+    position: 0,
+    direction: -1,
+    speed: 35,
+    lastTime: 0,
+    animationId: null,
+    isDragging: false,
+    hasMoved: false,
+    suppressClick: false,
+    pointerId: null,
+    startX: 0,
+    previousX: 0,
+    lastPointerTime: 0,
+    dragDistance: 0,
+    cycleWidth: 0,
+    lightboxEnabled: true,
+    autoplay: true,
+    reducedMotion: false,
+    measurePending: false
+  };
+}
+
+
+// ==================================================
+// 15. СОЗДАНИЕ КАРТОЧКИ ГАЛЕРЕИ
+// ==================================================
+
+function createGalleryCard(item, index) {
+  const button = createButton(
+    "",
+    "gallery-card__button"
+  );
+
+  button.dataset.galleryIndex = String(index);
+
+  button.setAttribute(
+    "aria-label",
+    hasText(item.caption)
+      ? `Открыть фотографию: ${item.caption}`
+      : "Открыть фотографию"
+  );
+
+  const card = createElement(
+    "article",
+    "gallery-card"
+  );
+
+  const media = createElement(
+    "div",
+    "gallery-card__media"
+  );
+
+  const image = createImage(
+    item.image,
+    item.alt || item.caption || "Фотография",
+    "gallery-card__image"
+  );
+
+  media.append(
+    image || createPlaceholder("Фотография галереи")
+  );
+
+  button.append(media);
+
+  if (hasText(item.caption)) {
+    appendText(
+      button,
+      "span",
+      "gallery-card__caption",
+      item.caption
+    );
+  }
+
+  card.append(button);
+
+  return card;
+}
+
+
+// ==================================================
+// 16. ИЗМЕРЕНИЕ ГАЛЕРЕИ
+// ==================================================
+
+function measureGallery() {
+  const gallery = state.gallery;
+
+  if (!gallery || !gallery.track) return;
+
+  const firstCard = gallery.track.children[0];
+
+  if (!firstCard) return;
+
+  const firstRect = firstCard.getBoundingClientRect();
+
+  const secondCard = gallery.track.children[1];
+
+  if (!secondCard) return;
+
+  const secondRect = secondCard.getBoundingClientRect();
+
+  const gap = Math.max(
+    0,
+    secondRect.left - firstRect.right
+  );
+
+  const cycleWidth =
+    gallery.cards.length *
+    (firstRect.width + gap);
+
+  if (!Number.isFinite(cycleWidth) || cycleWidth <= 0) {
+    return;
+  }
+
+  gallery.cycleWidth = cycleWidth;
+
+  gallery.position = (
+    (gallery.position % cycleWidth) + cycleWidth
+  ) % cycleWidth;
+
+  gallery.track.style.transform =
+    `translate3d(${-gallery.position}px, 0, 0)`;
+}
+
+
+// ==================================================
+// 17. АНИМАЦИЯ ГАЛЕРЕИ
+// ==================================================
+
+function stopGalleryAnimation() {
+  const gallery = state.gallery;
+
+  if (!gallery || gallery.animationId === null) {
+    return;
+  }
+
+  cancelAnimationFrame(gallery.animationId);
+
+  gallery.animationId = null;
+  gallery.lastTime = 0;
+}
+
+
+function galleryTick(timestamp) {
+  const gallery = state.gallery;
+
+  if (!gallery) return;
+
+  if (!gallery.autoplay || gallery.isDragging) {
+    gallery.lastTime = timestamp;
+
+    gallery.animationId = requestAnimationFrame(galleryTick);
+
+    return;
+  }
+
+  if (!gallery.lastTime) {
+    gallery.lastTime = timestamp;
+  }
+
+  const delta = Math.min(
+    timestamp - gallery.lastTime,
+    50
+  );
+
+  gallery.lastTime = timestamp;
+
+  if (
+    gallery.cycleWidth > 0 &&
+    !gallery.reducedMotion
+  ) {
+    gallery.position +=
+      gallery.direction *
+      gallery.speed *
+      (delta / 1000);
+
+    gallery.position = (
+      (gallery.position % gallery.cycleWidth) +
+      gallery.cycleWidth
+    ) % gallery.cycleWidth;
+
+    gallery.track.style.transform =
+      `translate3d(${-gallery.position}px, 0, 0)`;
+  }
+
+  gallery.animationId = requestAnimationFrame(galleryTick);
+}
+
+
+function startGalleryAnimation() {
+  const gallery = state.gallery;
+
+  if (!gallery || gallery.animationId !== null) {
+    return;
+  }
+
+  if (!gallery.autoplay) return;
+
+  gallery.lastTime = 0;
+
+  gallery.animationId = requestAnimationFrame(galleryTick);
+}
+
+
+// ==================================================
+// 18. ПЕРЕТАСКИВАНИЕ И СМЕНА НАПРАВЛЕНИЯ
+// ==================================================
+
+function galleryPointerDown(event) {
+  const gallery = state.gallery;
+
+  if (!gallery || gallery.isDragging) return;
+
+  if (event.pointerType === "mouse" && event.button !== 0) {
+    return;
+  }
+
+  gallery.isDragging = true;
+  gallery.hasMoved = false;
+  gallery.suppressClick = false;
+  gallery.pointerId = event.pointerId;
+
+  gallery.startX = event.clientX;
+  gallery.previousX = event.clientX;
+  gallery.lastPointerTime = performance.now();
+  gallery.dragDistance = 0;
+
+  gallery.viewport.classList.add("is-dragging");
+
+  try {
+    gallery.viewport.setPointerCapture(event.pointerId);
+  } catch {
+    // Захват указателя может быть недоступен.
+  }
+}
+
+
+function galleryPointerMove(event) {
+  const gallery = state.gallery;
+
+  if (
+    !gallery ||
+    !gallery.isDragging ||
+    event.pointerId !== gallery.pointerId
+  ) {
+    return;
+  }
+
+  const delta = event.clientX - gallery.previousX;
+
+  gallery.previousX = event.clientX;
+  gallery.dragDistance += Math.abs(delta);
+
+  if (Math.abs(event.clientX - gallery.startX) > 7) {
+    gallery.hasMoved = true;
+  }
+
+  if (!gallery.hasMoved) return;
+
+  gallery.position -= delta;
+
+  if (gallery.cycleWidth > 0) {
+    gallery.position = (
+      (gallery.position % gallery.cycleWidth) +
+      gallery.cycleWidth
+    ) % gallery.cycleWidth;
+  }
+
+  gallery.track.style.transform =
+    `translate3d(${-gallery.position}px, 0, 0)`;
+
+  const now = performance.now();
+
+  if (now > gallery.lastPointerTime) {
+    const velocity = delta / (now - gallery.lastPointerTime);
+
+    if (Math.abs(velocity) > 0.02) {
+      gallery.direction = velocity > 0 ? -1 : 1;
+    }
+  }
+
+  gallery.lastPointerTime = now;
+
+  event.preventDefault();
+}
+
+
+function galleryPointerEnd(event) {
+  const gallery = state.gallery;
+
+  if (
+    !gallery ||
+    !gallery.isDragging ||
+    (
+      event &&
+      gallery.pointerId !== null &&
+      event.pointerId !== gallery.pointerId
+    )
+  ) {
+    return;
+  }
+
+  const pointerId = gallery.pointerId;
+
+  gallery.isDragging = false;
+  gallery.suppressClick = gallery.hasMoved;
+  gallery.pointerId = null;
+
+  gallery.viewport.classList.remove("is-dragging");
+
+  if (
+    pointerId !== null &&
+    gallery.viewport.hasPointerCapture(pointerId)
+  ) {
+    try {
+      gallery.viewport.releasePointerCapture(pointerId);
+    } catch {
+      // Указатель мог быть освобождён браузером.
+    }
+  }
+
+  if (gallery.hasMoved) {
+    window.setTimeout(() => {
+      if (state.gallery === gallery) {
+        gallery.suppressClick = false;
+      }
+    }, 350);
+  }
+
+  gallery.hasMoved = false;
+  gallery.lastTime = 0;
+}
+
+
+// ==================================================
+// 19. КЛИКИ ПО ГАЛЕРЕЕ — ОРИГИНАЛЫ И КОПИИ
+// ==================================================
+
+function handleGalleryClick(event) {
+  const gallery = state.gallery;
+
+  if (!gallery) return;
+
+  const button = event.target.closest(
+    ".gallery-card__button"
+  );
+
+  if (!button || !gallery.track.contains(button)) {
+    return;
+  }
+
+  if (gallery.suppressClick || gallery.isDragging) {
+    event.preventDefault();
+    event.stopPropagation();
+
+    return;
+  }
+
+  if (!gallery.lightboxEnabled) return;
+
+  const index = Number(button.dataset.galleryIndex);
+
+  if (
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= gallery.items.length
+  ) {
+    return;
+  }
+
+  event.preventDefault();
+
+  openLightbox(gallery.items[index]);
+}
+
+
+// ==================================================
+// 20. СОЗДАНИЕ ГАЛЕРЕИ
+// ==================================================
 
 function renderGallery() {
   const config = CONTENT_CONFIG.gallery || {};
 
   if (!isEnabled(config)) return;
+
+  const items = getArray(config.items)
+    .filter((item) =>
+      isEnabled(item) &&
+      hasText(item.image)
+    );
 
   const section = createSection(
     "gallery",
@@ -1186,49 +1716,10 @@ function renderGallery() {
     config.description
   );
 
-  const validItems = (config.items || [])
-    .filter(isEnabled)
-    .filter((item) => hasText(item.image));
-
-  if (!validItems.length) {
-    const empty = config.emptyState || {};
-
-    if (isEnabled(empty)) {
-      const emptyState = createElement(
-        "div",
-        "gallery-empty"
-      );
-
-      if (hasText(empty.eyebrow)) {
-        emptyState.append(
-          createEyebrow(empty.eyebrow)
-        );
-      }
-
-      if (hasText(empty.title)) {
-        appendText(
-          emptyState,
-          "h3",
-          "gallery-empty__title",
-          empty.title
-        );
-      }
-
-      if (hasText(empty.description)) {
-        appendText(
-          emptyState,
-          "p",
-          "gallery-empty__description",
-          empty.description
-        );
-      }
-
-      section.append(emptyState);
-    }
-
-    contentRoot.append(section);
-    return;
-  }
+  const showcase = createElement(
+    "div",
+    "gallery-showcase"
+  );
 
   const viewport = createElement(
     "div",
@@ -1240,431 +1731,223 @@ function renderGallery() {
     "Галерея фотографий"
   );
 
+  if (!items.length) {
+    const emptyState = config.emptyState || {};
+
+    if (isEnabled(emptyState)) {
+      const empty = createElement(
+        "div",
+        "gallery-empty"
+      );
+
+      if (hasText(emptyState.eyebrow)) {
+        empty.append(
+          createEyebrow(emptyState.eyebrow)
+        );
+      }
+
+      if (hasText(emptyState.title)) {
+        empty.append(
+          createHeading(emptyState.title)
+        );
+      }
+
+      if (hasText(emptyState.description)) {
+        appendText(
+          empty,
+          "p",
+          "gallery-empty__description",
+          emptyState.description
+        );
+      }
+
+      viewport.append(empty);
+    }
+
+    showcase.append(viewport);
+    section.append(showcase);
+    contentRoot.append(section);
+
+    return;
+  }
+
   const track = createElement(
     "div",
     "gallery-track"
   );
 
-  const originalCards = [];
-
-  validItems.forEach((item, index) => {
-    const card = createGalleryCard(item, index);
-
-    originalCards.push(card);
-    track.append(card);
-  });
-
-  // Дублируем набор для бесшовного цикла.
-  originalCards.forEach((card) => {
-    const clone = card.cloneNode(true);
-
-    clone.dataset.galleryClone = "true";
-
-    const cloneButton = $(
-      ".gallery-card__button",
-      clone
+  items.forEach((item, index) => {
+    track.append(
+      createGalleryCard(item, index)
     );
-
-    cloneButton?.setAttribute(
-      "tabindex",
-      "-1"
-    );
-
-    track.append(clone);
   });
 
   viewport.append(track);
-
-  const frame = createElement(
-    "div",
-    "gallery-device-frame"
-  );
-
-  frame.append(viewport);
-  section.append(frame);
+  showcase.append(viewport);
+  section.append(showcase);
 
   contentRoot.append(section);
 
-  initializeGallery(
-    viewport,
-    track,
-    originalCards.length,
-    config
-  );
-}
+  const gallery = createGalleryState();
 
+  gallery.track = track;
+  gallery.viewport = viewport;
+  gallery.items = items;
+  gallery.cards = $$(".gallery-card", track);
 
-// ==================================================
-// 15. СОЗДАНИЕ КАРТОЧКИ ГАЛЕРЕИ
-// ==================================================
-
-function createGalleryCard(item, index) {
-  const card = createElement(
-    "article",
-    "gallery-card"
+  gallery.speed = getNumber(
+    config.speed,
+    35,
+    5,
+    120
   );
 
-  const button = createElement(
-    "button",
-    "gallery-card__button"
-  );
+  gallery.direction =
+    config.direction === "right" ? 1 : -1;
 
-  button.type = "button";
+  gallery.lightboxEnabled =
+    config.lightbox !== false;
 
-  button.setAttribute(
-    "aria-label",
-    item.caption
-      ? `Открыть фотографию: ${item.caption}`
-      : `Открыть фотографию ${index + 1}`
-  );
+  gallery.autoplay =
+    config.autoplay !== false;
 
-  const image = createImage(
-    item.image,
-    item.alt || item.caption || "Фотография",
-    "gallery-card__image"
-  );
+  gallery.reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
 
-  if (image) {
-    image.loading = "lazy";
-    button.append(image);
-  }
-
-  if (hasText(item.caption)) {
-    appendText(
-      button,
-      "span",
-      "gallery-card__caption",
-      item.caption
-    );
-  }
-
-  button.addEventListener("click", () => {
-    if (
-      galleryState &&
-      galleryState.dragged
-    ) {
-      return;
-    }
-
-    if (
-      CONTENT_CONFIG.gallery.lightbox !== false
-    ) {
-      openLightbox(item);
-    }
-  });
-
-  card.append(button);
-
-  return card;
-}
-
-
-// ==================================================
-// 16. БЕСКОНЕЧНОЕ ДВИЖЕНИЕ ГАЛЕРЕИ
-// ==================================================
-
-function initializeGallery(
-  viewport,
-  track,
-  originalCount,
-  config
-) {
-  const autoplay = config.autoplay !== false;
-
-  const speed = Math.max(
-    10,
-    Math.min(120, Number(config.speed) || 35)
-  );
-
-  galleryState = {
-    viewport,
-    track,
-    originalCount,
-    position: 0,
-    direction: config.direction === "right" ? 1 : -1,
-    speed: 1000 / speed,
-    autoplay,
-    paused: false,
-    dragged: false,
-    pointerDown: false,
-    startX: 0,
-    lastX: 0,
-    lastTime: 0,
-    frame: 0,
-    cycleWidth: 0,
-    animationId: 0
-  };
-
-  const state = galleryState;
-
-  const measure = () => {
-    const firstClone = track.children[originalCount];
-
-    if (!firstClone) return;
-
-    state.cycleWidth = firstClone.offsetLeft -
-      track.children[0].offsetLeft;
-
-    if (!state.cycleWidth) {
-      state.cycleWidth = track.scrollWidth / 2;
-    }
-
-    state.position = wrapGalleryPosition(
-      state.position,
-      state.cycleWidth
-    );
-
-    renderGalleryPosition();
-  };
-
-  state.measure = measure;
-
-  state.render = renderGalleryPosition;
-
-  function tick(timestamp) {
-    if (!galleryState) return;
-
-    if (!state.lastTime) {
-      state.lastTime = timestamp;
-    }
-
-    const delta = Math.min(
-      40,
-      timestamp - state.lastTime
-    );
-
-    state.lastTime = timestamp;
-
-    if (
-      state.autoplay &&
-      !state.paused &&
-      !state.pointerDown &&
-      !lightboxState &&
-      state.cycleWidth > 0
-    ) {
-      state.position +=
-        state.direction *
-        state.speed *
-        delta;
-
-      state.position = wrapGalleryPosition(
-        state.position,
-        state.cycleWidth
-      );
-
-      renderGalleryPosition();
-    }
-
-    state.animationId =
-      requestAnimationFrame(tick);
-  }
-
-  measure();
-
-  state.resizeObserver = new ResizeObserver(() => {
-    measure();
-  });
-
-  state.resizeObserver.observe(viewport);
-
-  state.animationId =
-    requestAnimationFrame(tick);
-
-  if (config.dragToChangeDirection !== false) {
-    enableGalleryDrag(viewport);
-  }
-}
-
-function wrapGalleryPosition(position, width) {
-  if (!width || width <= 0) return 0;
-
-  return ((position % width) + width) % width;
-}
-
-function renderGalleryPosition() {
-  if (!galleryState) return;
-
-  galleryState.track.style.transform =
-    `translate3d(${-galleryState.position}px, 0, 0)`;
-}
-
-
-// ==================================================
-// 17. ПЕРЕТАСКИВАНИЕ И СМЕНА НАПРАВЛЕНИЯ
-// ==================================================
-
-function enableGalleryDrag(viewport) {
-  const state = galleryState;
-
-  if (!state) return;
-
-  viewport.style.touchAction = "pan-y";
-
-  viewport.addEventListener(
-    "pointerdown",
-    (event) => {
-      if (event.button !== 0 && event.pointerType === "mouse") {
-        return;
-      }
-
-      state.pointerDown = true;
-      state.dragged = false;
-      state.startX = event.clientX;
-      state.lastX = event.clientX;
-      state.startPosition = state.position;
-
-      viewport.classList.add("is-dragging");
-
-      viewport.setPointerCapture(event.pointerId);
-    }
-  );
-
-  viewport.addEventListener(
-    "pointermove",
-    (event) => {
-      if (!state.pointerDown) return;
-
-      const delta = event.clientX - state.startX;
-
-      if (Math.abs(delta) > 7) {
-        state.dragged = true;
-      }
-
-      if (state.dragged) {
-        state.position =
-          state.startPosition - delta;
-
-        state.position = wrapGalleryPosition(
-          state.position,
-          state.cycleWidth
-        );
-
-        state.direction = delta > 0 ? 1 : -1;
-
-        renderGalleryPosition();
-      }
-
-      state.lastX = event.clientX;
-    }
-  );
-
-  const finishDrag = () => {
-    if (!state.pointerDown) return;
-
-    state.pointerDown = false;
-
-    viewport.classList.remove("is-dragging");
-
-    if (state.dragged) {
-      state.suppressClick = true;
-
-      window.setTimeout(() => {
-        state.suppressClick = false;
-      }, 120);
-
-      window.setTimeout(() => {
-        state.dragged = false;
-      }, 180);
-    }
-  };
-
-  viewport.addEventListener(
-    "pointerup",
-    finishDrag
-  );
-
-  viewport.addEventListener(
-    "pointercancel",
-    finishDrag
-  );
-
-  viewport.addEventListener(
-    "lostpointercapture",
-    finishDrag
-  );
+  state.gallery = gallery;
 
   viewport.addEventListener(
     "click",
-    (event) => {
-      if (state.suppressClick) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    },
-    true
-  );
-}
-
-
-// ==================================================
-// 18. ПОЛНОЭКРАННЫЙ ПРОСМОТР ФОТО
-// ==================================================
-
-function openLightbox(item) {
-  if (!item || !hasText(item.image)) return;
-
-  if (lightboxState) return;
-
-  const previousFocus = document.activeElement;
-
-  const overlay = createElement(
-    "div",
-    "lightbox"
+    handleGalleryClick
   );
 
-  overlay.setAttribute(
-    "role",
-    "dialog"
-  );
+  if (config.dragToChangeDirection !== false) {
+    viewport.addEventListener(
+      "pointerdown",
+      galleryPointerDown
+    );
 
-  overlay.setAttribute(
-    "aria-modal",
-    "true"
-  );
+    viewport.addEventListener(
+      "pointermove",
+      galleryPointerMove,
+      { passive: false }
+    );
 
-  overlay.setAttribute(
-    "aria-label",
-    "Просмотр фотографии"
-  );
+    viewport.addEventListener(
+      "pointerup",
+      galleryPointerEnd
+    );
 
-  const image = createImage(
-    item.image,
-    item.alt || item.caption || "Фотография",
-    "lightbox__image"
-  );
+    viewport.addEventListener(
+      "pointercancel",
+      galleryPointerEnd
+    );
 
-  if (!image) return;
-
-  image.loading = "eager";
-
-  const closeButton = createButton(
-    "Закрыть",
-    "lightbox__close",
-    closeLightbox
-  );
-
-  closeButton.setAttribute(
-    "aria-label",
-    "Закрыть просмотр фотографии"
-  );
-
-  const content = createElement(
-    "div",
-    "lightbox__content"
-  );
-
-  content.append(image);
-
-  if (hasText(item.caption)) {
-    appendText(
-      content,
-      "p",
-      "lightbox__caption",
-      item.caption
+    viewport.addEventListener(
+      "lostpointercapture",
+      galleryPointerEnd
     );
   }
 
-  overlay.append(closeButton, content);
+  // Копии нужны для бесконечного потока.
+  // Обработчики событий обслуживают все карточки
+  // через делегирование на viewport.
+
+  const duplicate = track.cloneNode(true);
+
+  duplicate.setAttribute(
+    "aria-hidden",
+    "true"
+  );
+
+  $$(".gallery-card__button", duplicate).forEach((button) => {
+    button.tabIndex = -1;
+  });
+
+  track.append(...Array.from(duplicate.children));
+
+  const measure = () => {
+    measureGallery();
+  };
+
+  if ("ResizeObserver" in window) {
+    const observer = new ResizeObserver(measure);
+
+    observer.observe(viewport);
+
+    gallery.resizeObserver = observer;
+  } else {
+    window.addEventListener("resize", measure, {
+      passive: true
+    });
+  }
+
+  requestAnimationFrame(() => {
+    measureGallery();
+    startGalleryAnimation();
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      stopGalleryAnimation();
+    } else {
+      startGalleryAnimation();
+    }
+  });
+}
+/*
+ * TIREPOINT — MAIN ENGINE
+ * Часть 3/4
+ */
+
+/* =========================================================
+   21. GALLERY LIGHTBOX
+========================================================= */
+
+function openLightbox(index) {
+  const galleryRoot = $("#gallery");
+  if (!galleryRoot) return;
+
+  const card = galleryRoot.querySelector(
+    `[data-gallery-index="${index}"]`
+  );
+
+  if (!card) return;
+
+  const sourceImage = card.querySelector("img");
+  if (!sourceImage || !sourceImage.src) return;
+
+  closeLightbox();
+
+  const overlay = document.createElement("div");
+  overlay.className = "lightbox";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "Просмотр фотографии");
+
+  const image = document.createElement("img");
+  image.className = "lightbox__image";
+  image.src = sourceImage.src;
+  image.alt = sourceImage.alt || "Фотография";
+
+  const closeButton = document.createElement("button");
+  closeButton.className = "lightbox__close";
+  closeButton.type = "button";
+  closeButton.setAttribute("aria-label", "Закрыть фотографию");
+  closeButton.textContent = "×";
+
+  overlay.append(image, closeButton);
+  overlayRoot.appendChild(overlay);
+
+  state.lightbox = {
+    element: overlay,
+    closeButton
+  };
+
+  document.body.classList.add("lightbox-open");
+
+  closeButton.addEventListener("click", closeLightbox);
 
   overlay.addEventListener("click", (event) => {
     if (event.target === overlay) {
@@ -1672,514 +1955,425 @@ function openLightbox(item) {
     }
   });
 
-  overlayRoot.append(overlay);
-
-  lightboxState = {
-    overlay,
-    previousFocus
-  };
-
-  document.body.classList.add("lightbox-open");
+  image.addEventListener("click", (event) => {
+    event.stopPropagation();
+  });
 
   closeButton.focus();
-
-  overlay.addEventListener("keydown", (event) => {
-    if (event.key !== "Tab") return;
-
-    const focusable = overlay.querySelectorAll(
-      'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
-    );
-
-    if (!focusable.length) return;
-
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-
-    if (
-      event.shiftKey &&
-      document.activeElement === first
-    ) {
-      event.preventDefault();
-      last.focus();
-    } else if (
-      !event.shiftKey &&
-      document.activeElement === last
-    ) {
-      event.preventDefault();
-      first.focus();
-    }
-  });
 }
-
-
-// ==================================================
-// 19. ЗАКРЫТИЕ ПОЛНОЭКРАННОГО ПРОСМОТРА
-// ==================================================
 
 function closeLightbox() {
-  if (!lightboxState) return;
+  const lightbox = state.lightbox;
 
-  const state = lightboxState;
+  if (!lightbox || !lightbox.element) return;
 
-  state.overlay.remove();
-
-  lightboxState = null;
+  lightbox.element.remove();
+  state.lightbox = null;
 
   document.body.classList.remove("lightbox-open");
-
-  if (
-    state.previousFocus &&
-    typeof state.previousFocus.focus === "function"
-  ) {
-    state.previousFocus.focus();
-  }
 }
 
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    closeLightbox();
+  }
+});
 
-// ==================================================
-// 20. БЛОК ПРЕИМУЩЕСТВ
-// ==================================================
+
+/* =========================================================
+   22. ADVANTAGES
+========================================================= */
 
 function renderAdvantages() {
-  const config = SITE_CONFIG.advantages || {};
+  const config = SITE_CONFIG.advantages;
 
-  if (!isEnabled(config)) return;
+  if (!isEnabled(config) || !Array.isArray(config.items)) {
+    return;
+  }
 
-  const items = (config.items || [])
-    .filter(isEnabled);
+  const items = config.items.filter((item) => {
+    return isEnabled(item) &&
+      (hasText(item.title) || hasText(item.description));
+  });
 
   if (!items.length) return;
 
-  const section = createSection(
-    "advantages",
-    "advantages-section"
-  );
+  const section = document.createElement("section");
+  section.className = "advantages section";
+  section.id = "advantages";
 
-  addSectionIntro(
-    section,
-    config.eyebrow,
-    config.title,
-    config.description
-  );
+  const container = document.createElement("div");
+  container.className = "container";
 
-  const grid = createElement(
-    "div",
-    "advantages-grid"
-  );
+  const intro = document.createElement("div");
+  intro.className = "section-intro";
+
+  if (hasText(config.eyebrow)) {
+    const eyebrow = document.createElement("span");
+    eyebrow.className = "section-eyebrow";
+    eyebrow.textContent = cleanText(config.eyebrow);
+    intro.appendChild(eyebrow);
+  }
+
+  if (hasText(config.title)) {
+    const title = document.createElement("h2");
+    title.className = "section-title";
+    title.textContent = cleanText(config.title);
+    intro.appendChild(title);
+  }
+
+  const grid = document.createElement("div");
+  grid.className = "advantages__grid";
 
   items.forEach((item, index) => {
-    const card = createElement(
-      "article",
-      "advantage-card"
-    );
+    const card = document.createElement("article");
+    card.className = "advantage-card";
+    card.dataset.advantageIndex = String(index);
 
-    appendText(
-      card,
-      "span",
-      "advantage-card__number",
-      String(index + 1).padStart(2, "0")
-    );
+    const icon = document.createElement("div");
+    icon.className = "advantage-card__icon";
+    icon.setAttribute("aria-hidden", "true");
 
     if (hasText(item.icon)) {
-      appendText(
-        card,
-        "span",
-        "advantage-card__icon",
-        item.icon
-      );
+      icon.textContent = cleanText(item.icon);
     }
 
+    const content = document.createElement("div");
+    content.className = "advantage-card__content";
+
     if (hasText(item.title)) {
-      appendText(
-        card,
-        "h3",
-        "advantage-card__title",
-        item.title
-      );
+      const title = document.createElement("h3");
+      title.className = "advantage-card__title";
+      title.textContent = cleanText(item.title);
+      content.appendChild(title);
     }
 
     if (hasText(item.description)) {
-      appendText(
-        card,
-        "p",
-        "advantage-card__description",
-        item.description
-      );
+      const description = document.createElement("p");
+      description.className = "advantage-card__description";
+      description.textContent = cleanText(item.description);
+      content.appendChild(description);
     }
 
-    grid.append(card);
+    card.append(icon, content);
+    grid.appendChild(card);
   });
 
-  section.append(grid);
-  contentRoot.append(section);
+  container.append(intro, grid);
+  section.appendChild(container);
+  contentRoot.appendChild(section);
 }
 
 
-// ==================================================
-// 21. ДОПОЛНИТЕЛЬНЫЕ БЛОКИ ИЗ CONTENT_CONFIG
-// ==================================================
+/* =========================================================
+   23. CUSTOM CONTENT BLOCKS
+========================================================= */
 
 function renderCustomBlocks() {
-  const config = CONTENT_CONFIG.customBlocks || {};
+  const config = CONTENT_CONFIG.customBlocks;
 
-  if (!isEnabled(config)) return;
+  if (!isEnabled(config) || !Array.isArray(config.items)) {
+    return;
+  }
 
-  const blocks = (config.items || [])
-    .filter(isEnabled);
-
-  blocks.forEach((item, index) => {
-    const id = hasText(item.id)
-      ? item.id
-      : `custom-block-${index + 1}`;
-
-    // Не допускаем дублирование ID.
-    if (document.getElementById(id)) return;
+  config.items.forEach((item, index) => {
+    if (!isEnabled(item)) return;
 
     let section = null;
 
     if (item.type === "text") {
-      section = renderTextBlock(item, id);
+      section = renderTextBlock(item, index);
     }
 
     if (item.type === "text-image") {
-      section = renderTextImageBlock(item, id);
+      section = renderTextImageBlock(item, index);
     }
 
     if (item.type === "image-grid") {
-      section = renderImageGridBlock(item, id);
+      section = renderImageGridBlock(item, index);
     }
 
     if (section) {
-      contentRoot.append(section);
+      contentRoot.appendChild(section);
     }
   });
 }
 
 
-// ==================================================
-// 22. ДОПОЛНИТЕЛЬНЫЙ БЛОК — ТЕКСТ
-// ==================================================
+function createCustomBlockBase(item, index, type) {
+  const section = document.createElement("section");
+  section.className = `custom-block custom-block--${type}`;
+  section.dataset.customBlock = String(index);
 
-function renderTextBlock(item, id) {
-  const section = createSection(
-    id,
-    "custom-section custom-text-section"
-  );
+  if (hasText(item.id)) {
+    section.id = cleanText(item.id);
+  }
 
-  const content = createElement(
-    "div",
-    "custom-text-content"
-  );
+  const container = document.createElement("div");
+  container.className = "container";
+
+  const content = document.createElement("div");
+  content.className = "custom-block__content";
 
   if (hasText(item.eyebrow)) {
-    content.append(
-      createEyebrow(item.eyebrow)
-    );
+    const eyebrow = document.createElement("span");
+    eyebrow.className = "section-eyebrow";
+    eyebrow.textContent = cleanText(item.eyebrow);
+    content.appendChild(eyebrow);
   }
 
   if (hasText(item.title)) {
-    content.append(
-      createHeading(item.title)
-    );
+    const title = document.createElement("h2");
+    title.className = "section-title";
+    title.textContent = cleanText(item.title);
+    content.appendChild(title);
   }
 
   if (hasText(item.text)) {
-    appendText(
-      content,
-      "p",
-      "custom-text-description",
-      item.text
-    );
+    const paragraph = document.createElement("p");
+    paragraph.className = "custom-block__text";
+    paragraph.textContent = cleanText(item.text);
+    content.appendChild(paragraph);
   }
 
   if (hasText(item.accentText)) {
-    appendText(
-      content,
-      "p",
-      "custom-text-accent",
-      item.accentText
-    );
+    const accent = document.createElement("p");
+    accent.className = "custom-block__accent";
+    accent.textContent = cleanText(item.accentText);
+    content.appendChild(accent);
   }
 
-  section.append(content);
-
-  return section;
+  return { section, container, content };
 }
 
 
-// ==================================================
-// 23. ДОПОЛНИТЕЛЬНЫЙ БЛОК — ТЕКСТ + ФОТО
-// ==================================================
+function renderTextBlock(item, index) {
+  const block = createCustomBlockBase(item, index, "text");
 
-function renderTextImageBlock(item, id) {
-  const section = createSection(
-    id,
-    "custom-section custom-text-image-section"
-  );
+  if (!block.content.children.length) return null;
 
-  if (item.imagePosition === "left") {
-    section.classList.add(
-      "custom-image-left"
-    );
-  } else {
-    section.classList.add(
-      "custom-image-right"
-    );
-  }
+  block.container.appendChild(block.content);
+  block.section.appendChild(block.container);
 
-  const content = createElement(
-    "div",
-    "custom-text-image-content"
-  );
-
-  if (hasText(item.eyebrow)) {
-    content.append(
-      createEyebrow(item.eyebrow)
-    );
-  }
-
-  if (hasText(item.title)) {
-    content.append(
-      createHeading(item.title)
-    );
-  }
-
-  if (hasText(item.text)) {
-    appendText(
-      content,
-      "p",
-      "custom-text-image-description",
-      item.text
-    );
-  }
-
-  if (hasText(item.accentText)) {
-    appendText(
-      content,
-      "p",
-      "custom-text-image-accent",
-      item.accentText
-    );
-  }
-
-  const visual = createElement(
-    "div",
-    "custom-text-image-visual"
-  );
-
-  const image = createImage(
-    item.image,
-    item.imageAlt || item.title || "Фотография",
-    "custom-text-image-photo"
-  );
-
-  if (image) {
-    visual.append(image);
-  } else {
-    visual.append(
-      createPlaceholder("Фотография блока")
-    );
-  }
-
-  section.append(content, visual);
-
-  return section;
+  return block.section;
 }
 
 
-// ==================================================
-// 24. ДОПОЛНИТЕЛЬНЫЙ БЛОК — СЕТКА ФОТО
-// ==================================================
+function renderTextImageBlock(item, index) {
+  const block = createCustomBlockBase(item, index, "text-image");
 
-function renderImageGridBlock(item, id) {
-  const images = (item.images || [])
-    .filter((image) =>
-      image &&
-      image.enabled !== false &&
-      hasText(image.src)
-    );
+  const imageWrap = document.createElement("div");
+  imageWrap.className = "custom-block__image";
+
+  if (hasText(item.image)) {
+    const image = document.createElement("img");
+    image.src = cleanText(item.image);
+    image.alt = cleanText(item.imageAlt || "");
+    image.loading = "lazy";
+    image.decoding = "async";
+
+    image.addEventListener("error", () => {
+      image.remove();
+      imageWrap.classList.add("is-empty");
+    }, { once: true });
+
+    imageWrap.appendChild(image);
+  } else {
+    imageWrap.classList.add("is-empty");
+  }
+
+  const position = item.imagePosition === "left"
+    ? "custom-block__layout--image-left"
+    : "custom-block__layout--image-right";
+
+  const layout = document.createElement("div");
+  layout.className = `custom-block__layout ${position}`;
+
+  layout.append(block.content, imageWrap);
+  block.container.appendChild(layout);
+  block.section.appendChild(block.container);
+
+  if (!block.content.children.length && !hasText(item.image)) {
+    return null;
+  }
+
+  return block.section;
+}
+
+
+function renderImageGridBlock(item, index) {
+  const images = Array.isArray(item.images)
+    ? item.images.filter((image) => {
+        return isEnabled(image) && hasText(image.image);
+      })
+    : [];
 
   if (!images.length) return null;
 
-  const section = createSection(
-    id,
-    "custom-section custom-image-grid-section"
-  );
+  const block = createCustomBlockBase(item, index, "image-grid");
 
-  if (hasText(item.title)) {
-    section.append(
-      createHeading(
-        item.title,
-        2,
-        "custom-image-grid-title"
-      )
-    );
-  }
-
-  if (hasText(item.description)) {
-    appendText(
-      section,
-      "p",
-      "custom-image-grid-description",
-      item.description
-    );
-  }
-
-  const grid = createElement(
-    "div",
-    "custom-image-grid"
-  );
+  const grid = document.createElement("div");
+  grid.className = "custom-block__image-grid";
 
   images.forEach((imageItem) => {
-    const image = createImage(
-      imageItem.src,
-      imageItem.alt || item.title || "Фотография",
-      "custom-image-grid__image"
-    );
+    const figure = document.createElement("figure");
+    figure.className = "custom-block__figure";
 
-    if (image) {
-      const wrapper = createElement(
-        "div",
-        "custom-image-grid__item"
-      );
+    const image = document.createElement("img");
+    image.src = cleanText(imageItem.image);
+    image.alt = cleanText(imageItem.alt || "");
+    image.loading = "lazy";
+    image.decoding = "async";
 
-      wrapper.append(image);
-      grid.append(wrapper);
+    image.addEventListener("error", () => {
+      figure.classList.add("is-empty");
+      image.remove();
+    }, { once: true });
+
+    figure.appendChild(image);
+
+    if (hasText(imageItem.caption)) {
+      const caption = document.createElement("figcaption");
+      caption.textContent = cleanText(imageItem.caption);
+      figure.appendChild(caption);
     }
+
+    grid.appendChild(figure);
   });
 
-  if (!grid.children.length) return null;
+  block.container.append(block.content, grid);
+  block.section.appendChild(block.container);
 
-  section.append(grid);
-
-  return section;
+  return block.section;
 }
 
-// ==================================================
-// 25. РАСПИСАНИЕ РАБОТЫ
-// ==================================================
+
+/* =========================================================
+   24. SCHEDULE
+========================================================= */
 
 function renderSchedule() {
-  const config = SITE_CONFIG.schedule || {};
+  const config = SITE_CONFIG.schedule;
 
-  if (!isEnabled(config)) return;
+  if (!isEnabled(config) || !Array.isArray(config.days)) {
+    return;
+  }
 
-  const days = (config.days || [])
-    .filter(isEnabled);
+  const days = config.days.filter((day) => {
+    return isEnabled(day) && hasText(day.name);
+  });
 
   if (!days.length) return;
 
-  const section = createSection(
-    "schedule",
-    "schedule-section"
-  );
+  const section = document.createElement("section");
+  section.className = "schedule section";
+  section.id = "schedule";
 
-  addSectionIntro(
-    section,
-    config.eyebrow || "ГРАФИК РАБОТЫ",
-    config.title || "Когда мы работаем",
-    config.description || ""
-  );
+  const container = document.createElement("div");
+  container.className = "container";
 
-  const panel = createElement(
-    "div",
-    "schedule-panel"
-  );
+  const intro = document.createElement("div");
+  intro.className = "section-intro";
 
-  days.forEach((day, index) => {
-    const row = createElement(
-      "div",
-      "schedule-row"
-    );
+  if (hasText(config.eyebrow)) {
+    const eyebrow = document.createElement("span");
+    eyebrow.className = "section-eyebrow";
+    eyebrow.textContent = cleanText(config.eyebrow);
+    intro.appendChild(eyebrow);
+  }
 
-    appendText(
-      row,
-      "span",
-      "schedule-day",
-      day.label || day.day || ""
-    );
+  if (hasText(config.title)) {
+    const title = document.createElement("h2");
+    title.className = "section-title";
+    title.textContent = cleanText(config.title);
+    intro.appendChild(title);
+  }
 
-    const time = hasText(day.time)
-      ? day.time
-      : (
-        day.closed
-          ? "Выходной"
-          : [
-              day.open,
-              day.close
-            ].filter(hasText).join(" — ")
-      );
+  const list = document.createElement("div");
+  list.className = "schedule__list";
 
-    appendText(
-      row,
-      "span",
-      day.closed
-        ? "schedule-time is-closed"
-        : "schedule-time",
-      time
-    );
+  days.forEach((day) => {
+    const row = document.createElement("div");
+    row.className = "schedule__row";
 
-    if (index === days.length - 1) {
-      row.classList.add("schedule-row-last");
+    const name = document.createElement("span");
+    name.className = "schedule__day";
+    name.textContent = cleanText(day.name);
+
+    const time = document.createElement("span");
+    time.className = "schedule__time";
+
+    if (day.closed === true) {
+      row.classList.add("is-closed");
+      time.textContent = "Выходной";
+    } else {
+      time.textContent = hasText(day.time)
+        ? cleanText(day.time)
+        : "Уточняйте";
     }
 
-    panel.append(row);
+    row.append(name, time);
+    list.appendChild(row);
   });
 
-  section.append(panel);
-  contentRoot.append(section);
+  container.append(intro, list);
+  section.appendChild(container);
+  contentRoot.appendChild(section);
 }
+/*
+ * TIREPOINT — MAIN ENGINE
+ * Часть 4/4
+ */
 
-
-// ==================================================
-// 26. SVG-ИКОНКИ СОЦИАЛЬНЫХ СЕТЕЙ
-// ==================================================
+/* =========================================================
+   25. SVG ICONS
+========================================================= */
 
 const SOCIAL_ICONS = {
   vk: [
-    "M4 7h3c.2 2 1.4 3.5 2.2 3.5",
-    "V7h3v3c1.2-.1 2.5-1.6 3.1-3h3",
-    "c-.4 1.8-1.7 3.3-3.1 4.1",
-    " 1.5.7 2.7 2.1 3.3 3.9h-3.4",
-    "c-.6-1.2-1.5-2-2.9-2.2v2.2H10",
-    "C6.5 15 4.3 11.8 4 7Z"
+    "M21.5 7.2c.15-.5 0-.85-.7-.85h-2.3c-.6 0-.87.3-1.02.65",
+    "0 0-1.2 2.85-2.9 4.7-.55.55-.8.72-1.1.72-.15 0-.37-.17-.37-.67V7.2c0-.6-.17-.85-.67-.85H8.8",
+    "c-.38 0-.62.28-.62.55 0 .58.87.72.96 2.35v3.55",
+    "c0 .78-.14.92-.44.92-.8 0-2.75-2.85-3.9-6.12-.23-.63-.46-.88-1.06-.88H1.45",
+    "c-.67 0-.8.3-.8.65 0 .62.8 3.75 3.72 7.88",
+    "1.95 2.8 4.7 4.3 7.2 4.3 1.5 0 1.7-.34 1.7-.92v-2.12",
+    "c0-.67.14-.8.6-.8.35 0 .95.18 2.35 1.53",
+    "1.6 1.55 1.87 2.3 2.77 2.3h2.3c.67 0 1-.34.8-1-.22-.65-.97-1.6-1.97-2.72-.55-.65-1.37-1.35-1.62-1.7-.35-.45-.25-.65 0-1.05"
   ].join(" "),
 
   telegram: [
-    "M21 4 3.8 10.7c-1.2.5-1.2 1.1-.2 1.4",
-    "l4.4 1.4 1.7 5.2c.2.7.1 1 .8 1",
-    ".5 0 .8-.3 1.1-.6l2.2-2.1 4.5 3.3",
-    "c.8.4 1.4.2 1.6-.7L23 5.4",
-    "c.3-1.1-.4-1.6-2-1.4Z",
-    "M8 13.3 18.5 6.7"
+    "M22 3 2.8 10.4c-1.3.52-1.3 1.25-.24 1.58l4.93 1.54",
+    " 1.9 5.94c.24.65.12.9.8.9.53 0 .77-.24 1.07-.52l2.4-2.33",
+    " 4.98 3.67c.92.5 1.58.24 1.82-.85L22 3Z",
+    "M7.5 13.35 18.9 6.16c.57-.35 1.1-.16.67.22l-9.4 8.5"
   ].join(" "),
 
   whatsapp: [
-    "M20.5 11.8a8.5 8.5 0 0 1-12.6 7.4L3 20.5",
-    "l1.3-4.7a8.5 8.5 0 1 1 16.2-4Z",
-    "M8.2 8.1c.2-.5.5-.6.8-.6h.6",
-    "c.2 0 .4.1.5.4l.8 1.8",
-    "c.1.3.1.5-.1.7l-.6.7",
-    "c-.2.2-.2.4-.1.6.7 1.2 1.7 2.2 3 2.8",
-    "c.2.1.4.1.6-.1l.8-.9",
-    "c.2-.2.4-.3.7-.2l1.8.8",
-    "c.3.1.4.3.4.5 0 .4-.2 1.2-.6 1.5",
-    "c-.5.5-1.2.8-2 .7-1.3-.2-2.8-.9-4.2-2.1",
-    " -1.4-1.2-2.3-2.8-2.5-4.1-.1-.9.2-1.7.7-2.2Z"
+    "M20.5 11.8a8.6 8.6 0 0 1-12.7 7.55L3 20.5l1.2-4.6",
+    "A8.6 8.6 0 1 1 20.5 11.8Z",
+    "M8 7.5c.2-.45.45-.46.7-.46h.5c.18 0 .38.04.52.4",
+    "l.85 2.05c.1.24.08.45-.08.65l-.65.78",
+    "c-.18.2-.15.4 0 .63.4.65 1.1 1.4 1.9 2",
+    " .8.6 1.5.95 2.05 1.1.3.1.5.05.68-.16l.85-1",
+    "c.18-.2.38-.25.63-.15l1.9.9c.28.14.42.2.45.38",
+    " .03.18-.05.9-.5 1.35-.45.45-1.15.7-1.85.7",
+    " -1.05 0-2.5-.55-4.05-1.6-1.55-1.05-2.8-2.5-3.4-3.8"
   ].join(" "),
 
   viber: [
-    "M6 4h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5",
-    "l-4 3v-3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z",
-    "M8 8c.5 3 2.5 5 5.5 5.5",
-    "M15 8c.7.5 1.2 1.2 1.4 2"
+    "M5 3.5h14A2.5 2.5 0 0 1 21.5 6v10",
+    "a2.5 2.5 0 0 1-2.5 2.5h-3l-3.5 3v-3H5A2.5 2.5 0 0 1 2.5 16V6A2.5 2.5 0 0 1 5 3.5Z",
+    "M8 8c.5 2.5 2 4.5 4.5 5.5",
+    "M14 8.5c.8.3 1.2.8 1.5 1.6",
+    "M13.5 6c2.1.4 3.5 1.8 4 4"
   ].join(" "),
 
   tiktok: [
-    "M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5",
-    "M14 4c.5 2.5 2 4 4.5 4.5"
+    "M14 3v11.2a4.2 4.2 0 1 1-4-4.2",
+    "M14 3c.5 2.7 2.1 4.3 5 4.7"
   ].join(" ")
 };
+
 
 function createSocialIcon(name) {
   const svg = document.createElementNS(
@@ -2188,484 +2382,419 @@ function createSocialIcon(name) {
   );
 
   svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "24");
+  svg.setAttribute("height", "24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.7");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
   svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("focusable", "false");
-  svg.classList.add("social-icon");
 
   const path = document.createElementNS(
     "http://www.w3.org/2000/svg",
     "path"
   );
 
-  path.setAttribute(
-    "d",
-    SOCIAL_ICONS[name] || SOCIAL_ICONS.vk
-  );
-
-  path.setAttribute("fill", "none");
-  path.setAttribute("stroke", "currentColor");
-  path.setAttribute("stroke-width", "1.7");
-  path.setAttribute("stroke-linecap", "round");
-  path.setAttribute("stroke-linejoin", "round");
-
-  svg.append(path);
+  path.setAttribute("d", SOCIAL_ICONS[name] || "");
+  svg.appendChild(path);
 
   return svg;
 }
 
 
-// ==================================================
-// 27. КОНТАКТЫ И МЕНЕДЖЕР
-// ==================================================
+/* =========================================================
+   26. CONTACTS
+========================================================= */
 
 function renderContacts() {
-  const config = SITE_CONFIG.contacts || {};
+  const config = SITE_CONFIG.contacts;
 
   if (!isEnabled(config)) return;
 
   const manager = config.manager || {};
-  const address = config.address || {};
   const social = config.social || {};
+  const address = config.address || {};
+  const callButton = config.callButton || {};
 
-  const hasPhone =
-    isEnabled(manager) &&
-    hasText(manager.phone);
+  const phone = getSafePhone(manager.phone);
 
-  const availableSocials = Object.entries(social)
-    .filter(([name, url]) =>
-      [
-        "vk",
-        "telegram",
-        "whatsapp",
-        "viber",
-        "tiktok"
-      ].includes(name) &&
-      hasText(url)
-    );
+  const socialItems = [
+    { id: "vk", label: "ВКонтакте" },
+    { id: "telegram", label: "Telegram" },
+    { id: "whatsapp", label: "WhatsApp" },
+    { id: "viber", label: "Viber" },
+    { id: "tiktok", label: "TikTok" }
+  ].filter((item) => {
+    return hasText(social[item.id]) &&
+      Boolean(getSafeExternalUrl(social[item.id]));
+  });
 
-  const hasAddress =
-    isEnabled(address) &&
+  const hasManager = isEnabled(manager) &&
+    (hasText(manager.name) || Boolean(phone));
+
+  const hasAddress = isEnabled(address) &&
     hasText(address.text);
 
-  if (!hasPhone && !availableSocials.length && !hasAddress) {
+  if (!hasManager && !socialItems.length && !hasAddress) {
     return;
   }
 
-  const section = createSection(
-    "contacts",
-    "contacts-section"
-  );
+  const section = document.createElement("section");
+  section.className = "contacts section";
+  section.id = "contacts";
 
-  addSectionIntro(
-    section,
-    config.eyebrow || "СВЯЗЬ",
-    config.title || "Свяжитесь с нами",
-    config.description || ""
-  );
+  const container = document.createElement("div");
+  container.className = "container";
 
-  const container = createElement(
-    "div",
-    "contacts-container"
-  );
+  const intro = document.createElement("div");
+  intro.className = "section-intro";
 
-  if (hasPhone) {
-    const managerCard = createElement(
-      "div",
-      "manager-card"
-    );
+  const eyebrow = document.createElement("span");
+  eyebrow.className = "section-eyebrow";
+  eyebrow.textContent = "СВЯЗЬ С НАМИ";
 
-    appendText(
-      managerCard,
-      "span",
-      "manager-card__label",
-      manager.label || "Запись и консультация"
-    );
+  const title = document.createElement("h2");
+  title.className = "section-title";
+  title.textContent = "Давайте обсудим вашу запись";
+
+  intro.append(eyebrow, title);
+
+  const grid = document.createElement("div");
+  grid.className = "contacts__grid";
+
+  if (hasManager) {
+    const card = document.createElement("div");
+    card.className = "contacts__manager";
+
+    if (hasText(manager.label)) {
+      const label = document.createElement("span");
+      label.className = "contacts__label";
+      label.textContent = cleanText(manager.label);
+      card.appendChild(label);
+    }
 
     if (hasText(manager.name)) {
-      appendText(
-        managerCard,
-        "h3",
-        "manager-card__name",
-        manager.name
-      );
+      const name = document.createElement("h3");
+      name.className = "contacts__name";
+      name.textContent = cleanText(manager.name);
+      card.appendChild(name);
     }
-
-    const phone = getPhone(manager.phone);
 
     if (phone) {
-      const phoneLink = createLink(
-        manager.phone,
-        `tel:${phone}`,
-        "manager-card__phone"
-      );
+      const phoneLink = document.createElement("a");
+      phoneLink.className = "contacts__phone";
+      phoneLink.href = `tel:${phone}`;
+      phoneLink.textContent = cleanText(manager.phone);
+      card.appendChild(phoneLink);
 
-      if (phoneLink) {
-        managerCard.append(phoneLink);
-      }
+      if (isEnabled(callButton)) {
+        const button = document.createElement("a");
+        button.className = "button button--primary contacts__call";
+        button.href = `tel:${phone}`;
+        button.textContent = hasText(callButton.text)
+          ? cleanText(callButton.text)
+          : "Позвонить";
 
-      if (config.callButton?.enabled !== false) {
-        const callButton = createLink(
-          config.callButton?.text || "Позвонить менеджеру",
-          `tel:${phone}`,
-          "button button-primary manager-card__button"
-        );
-
-        if (callButton) {
-          managerCard.append(callButton);
-        }
+        card.appendChild(button);
       }
     }
 
-    container.append(managerCard);
+    grid.appendChild(card);
   }
 
-  if (availableSocials.length) {
-    const socialBlock = createElement(
-      "div",
-      "contacts-social"
-    );
+  if (socialItems.length) {
+    const socialCard = document.createElement("div");
+    socialCard.className = "contacts__social";
 
-    appendText(
-      socialBlock,
-      "h3",
-      "contacts-social__title",
-      "Мы в мессенджерах"
-    );
+    const socialTitle = document.createElement("h3");
+    socialTitle.className = "contacts__subheading";
+    socialTitle.textContent = "Мы на связи";
 
-    const socialList = createElement(
-      "div",
-      "social-list"
-    );
+    const socialList = document.createElement("div");
+    socialList.className = "contacts__social-list";
 
-    availableSocials.forEach(([name, url]) => {
-      const link = createLink(
-        "",
-        url,
-        "social-link"
-      );
+    socialItems.forEach((item) => {
+      const link = document.createElement("a");
+      link.className = `social-link social-link--${item.id}`;
+      link.href = getSafeExternalUrl(social[item.id]);
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.setAttribute("aria-label", item.label);
 
-      if (!link) return;
+      link.appendChild(createSocialIcon(item.id));
 
-      link.setAttribute(
-        "aria-label",
-        name
-      );
-
-      link.setAttribute(
-        "title",
-        name
-      );
-
-      link.append(
-        createSocialIcon(name)
-      );
-
-      socialList.append(link);
+      socialList.appendChild(link);
     });
 
-    socialBlock.append(socialList);
-    container.append(socialBlock);
+    socialCard.append(socialTitle, socialList);
+    grid.appendChild(socialCard);
   }
 
   if (hasAddress) {
-    const addressBlock = createElement(
-      "div",
-      "contacts-address"
-    );
+    const addressCard = document.createElement("div");
+    addressCard.className = "contacts__address";
 
-    appendText(
-      addressBlock,
-      "span",
-      "contacts-address__label",
-      "Адрес"
-    );
+    const addressTitle = document.createElement("h3");
+    addressTitle.className = "contacts__subheading";
+    addressTitle.textContent = "Наш адрес";
 
-    appendText(
-      addressBlock,
-      "p",
-      "contacts-address__text",
-      address.text
-    );
+    const addressText = document.createElement("p");
+    addressText.className = "contacts__address-text";
+    addressText.textContent = cleanText(address.text);
 
-    if (hasText(address.mapUrl)) {
-      const mapLink = createLink(
-        "Посмотреть на карте",
-        address.mapUrl,
-        "contacts-address__link"
-      );
+    addressCard.append(addressTitle, addressText);
 
-      if (mapLink) {
-        mapLink.target = "_blank";
-        mapLink.rel = "noopener noreferrer";
-        addressBlock.append(mapLink);
+    const mapUrl = getSafeExternalUrl(address.mapUrl);
+
+    if (mapUrl) {
+      const mapLink = document.createElement("a");
+      mapLink.className = "contacts__map-link";
+      mapLink.href = mapUrl;
+      mapLink.target = "_blank";
+      mapLink.rel = "noopener noreferrer";
+      mapLink.textContent = "Открыть карту";
+      addressCard.appendChild(mapLink);
+    }
+
+    grid.appendChild(addressCard);
+  }
+
+  container.append(intro, grid);
+  section.appendChild(container);
+  contentRoot.appendChild(section);
+}
+
+
+/* =========================================================
+   27. FOOTER
+========================================================= */
+
+function renderFooter() {
+  const config = SITE_CONFIG.footer;
+
+  if (!isEnabled(config) || !footerRoot) return;
+
+  footerRoot.replaceChildren();
+
+  const footer = document.createElement("footer");
+  footer.className = "site-footer";
+
+  const container = document.createElement("div");
+  container.className = "container site-footer__inner";
+
+  const brand = document.createElement("div");
+  brand.className = "site-footer__brand";
+
+  const name = document.createElement("a");
+  name.className = "site-footer__logo";
+  name.href = "#top";
+  name.textContent = cleanText(
+    SITE_CONFIG.general?.name || "TIREPOINT"
+  );
+
+  brand.appendChild(name);
+
+  if (hasText(config.description)) {
+    const description = document.createElement("p");
+    description.className = "site-footer__description";
+    description.textContent = cleanText(config.description);
+    brand.appendChild(description);
+  }
+
+  const bottom = document.createElement("div");
+  bottom.className = "site-footer__bottom";
+
+  const copyright = document.createElement("span");
+  copyright.className = "site-footer__copyright";
+  copyright.textContent =
+    `© ${new Date().getFullYear()} ${cleanText(
+      SITE_CONFIG.general?.name || "TIREPOINT"
+    )}`;
+
+  bottom.appendChild(copyright);
+
+  const privacy = config.privacyLink || {};
+
+  if (isEnabled(privacy) && hasText(privacy.url)) {
+    const privacyUrl = cleanText(privacy.url);
+    const privacyLink = document.createElement("a");
+
+    if (
+      privacyUrl.startsWith("#") ||
+      privacyUrl.startsWith("./") ||
+      privacyUrl.startsWith("../") ||
+      privacyUrl.startsWith("/")
+    ) {
+      privacyLink.href = privacyUrl;
+    } else {
+      const safeUrl = getSafeExternalUrl(privacyUrl);
+      if (safeUrl) {
+        privacyLink.href = safeUrl;
+        privacyLink.target = "_blank";
+        privacyLink.rel = "noopener noreferrer";
       }
     }
 
-    container.append(addressBlock);
-  }
+    if (privacyLink.href) {
+      privacyLink.className = "site-footer__privacy";
+      privacyLink.textContent = hasText(privacy.text)
+        ? cleanText(privacy.text)
+        : "Политика конфиденциальности";
 
-  section.append(container);
-  contentRoot.append(section);
-}
-
-
-// ==================================================
-// 28. ПОДВАЛ
-// ==================================================
-
-function renderFooter() {
-  const config = SITE_CONFIG.footer || {};
-  const general = SITE_CONFIG.general || {};
-
-  if (!isEnabled(config)) return;
-
-  const footer = createElement(
-    "footer",
-    "site-footer"
-  );
-
-  const container = createElement(
-    "div",
-    "footer-container"
-  );
-
-  const brand = createElement(
-    "div",
-    "footer-brand"
-  );
-
-  const logo = createLink(
-    general.name || "TIREPOINT",
-    "#top",
-    "footer-logo"
-  );
-
-  if (logo) {
-    brand.append(logo);
-  }
-
-  if (hasText(config.description)) {
-    appendText(
-      brand,
-      "p",
-      "footer-description",
-      config.description
-    );
-  }
-
-  container.append(brand);
-
-  const footerBottom = createElement(
-    "div",
-    "footer-bottom"
-  );
-
-  const year = new Date().getFullYear();
-
-  appendText(
-    footerBottom,
-    "span",
-    "footer-copyright",
-    `© ${year} ${general.name || "TIREPOINT"}`
-  );
-
-  if (hasText(config.privacyLink)) {
-    const privacyLink = createLink(
-      "Политика конфиденциальности",
-      config.privacyLink,
-      "footer-privacy"
-    );
-
-    if (privacyLink) {
-      footerBottom.append(privacyLink);
+      bottom.appendChild(privacyLink);
     }
   }
 
-  container.append(footerBottom);
-  footer.append(container);
-
-  footerRoot.append(footer);
+  container.append(brand, bottom);
+  footer.appendChild(container);
+  footerRoot.appendChild(footer);
 }
 
 
-// ==================================================
-// 29. ПЛАВАЮЩИЕ КНОПКИ
-// ==================================================
+/* =========================================================
+   28. FLOATING CONTROLS
+========================================================= */
 
 function renderFloatingControls() {
-  const wrapper = createElement(
-    "div",
-    "floating-controls"
-  );
+  const wrapper = document.createElement("div");
+  wrapper.className = "floating-controls";
 
-  const backToServices = createLink(
-    "Услуги",
-    "#services",
-    "floating-button floating-button-services"
-  );
+  const topButton = document.createElement("button");
+  topButton.className = "floating-controls__button floating-controls__top";
+  topButton.type = "button";
+  topButton.setAttribute("aria-label", "Наверх");
+  topButton.textContent = "↑";
 
-  if (backToServices) {
-    backToServices.setAttribute(
-      "aria-label",
-      "Вернуться к услугам"
-    );
+  topButton.addEventListener("click", () => {
+    const top = document.getElementById("top");
 
-    wrapper.append(backToServices);
+    if (top) {
+      top.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+    } else {
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
+    }
+  });
+
+  wrapper.appendChild(topButton);
+
+  if (document.getElementById("services")) {
+    const servicesButton = document.createElement("button");
+
+    servicesButton.className =
+      "floating-controls__button floating-controls__services";
+
+    servicesButton.type = "button";
+    servicesButton.textContent = "Услуги";
+    servicesButton.setAttribute("aria-label", "Перейти к услугам");
+
+    servicesButton.addEventListener("click", () => {
+      document.getElementById("services")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+    });
+
+    wrapper.appendChild(servicesButton);
   }
 
-  const backToTop = createLink(
-    "↑",
-    "#top",
-    "floating-button floating-button-top"
-  );
-
-  if (backToTop) {
-    backToTop.setAttribute(
-      "aria-label",
-      "Вернуться наверх"
-    );
-
-    wrapper.append(backToTop);
-  }
-
-  document.body.append(wrapper);
+  document.body.appendChild(wrapper);
 
   const updateVisibility = () => {
     wrapper.classList.toggle(
       "is-visible",
-      window.scrollY > 500
+      window.scrollY > 350
     );
   };
 
-  window.addEventListener(
-    "scroll",
-    updateVisibility,
-    { passive: true }
-  );
+  window.addEventListener("scroll", updateVisibility, {
+    passive: true
+  });
 
   updateVisibility();
 }
 
 
-// ==================================================
-// 30. ПРОВЕРКА НАВИГАЦИОННЫХ ССЫЛОК
-// ==================================================
+/* =========================================================
+   29. SAFE INTERNAL NAVIGATION
+========================================================= */
 
-function validateNavigation() {
-  const links = document.querySelectorAll(
-    '.navigation-link[href^="#"]'
-  );
-
-  links.forEach((link) => {
-    const target = link.getAttribute("href");
-
-    if (!target || target === "#") {
-      link.remove();
-      return;
-    }
-
-    const destination = document.getElementById(
-      target.slice(1)
-    );
-
-    if (!destination) {
-      link.remove();
-    }
-  });
-
-  const emptyItems = document.querySelectorAll(
-    ".navigation-item"
-  );
-
-  emptyItems.forEach((item) => {
-    if (!item.querySelector("a")) {
-      item.remove();
-    }
-  });
-}
-
-
-// ==================================================
-// 31. ПЛАВНАЯ НАВИГАЦИЯ ПО ЯКОРЯМ
-// ==================================================
-
-function enableSmoothNavigation() {
-  document.addEventListener("click", (event) => {
-    const link = event.target.closest(
-      'a[href^="#"]'
-    );
-
-    if (!link) return;
-
+function validateInternalLinks() {
+  document.querySelectorAll('a[href^="#"]').forEach((link) => {
     const href = link.getAttribute("href");
 
     if (!href || href === "#") return;
 
-    const target = document.querySelector(href);
+    const targetId = decodeURIComponent(href.slice(1));
 
-    if (!target) return;
+    if (!document.getElementById(targetId)) {
+      link.setAttribute("aria-disabled", "true");
+      link.classList.add("is-unavailable");
 
-    event.preventDefault();
-
-    target.scrollIntoView({
-      behavior: window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches
-        ? "auto"
-        : "smooth",
-      block: "start"
-    });
-
-    if (target.hasAttribute("tabindex")) {
-      target.focus({
-        preventScroll: true
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
       });
     }
   });
 }
 
 
-// ==================================================
-// 32. ОБЩИЙ ЗАПУСК САЙТА
-// ==================================================
+/* =========================================================
+   30. APPLICATION STARTUP
+========================================================= */
 
-function initializeSite() {
-  applySiteSettings();
+function startSite() {
+  if (!headerRoot || !contentRoot || !footerRoot || !overlayRoot) {
+    console.error(
+      "TIREPOINT: Не найдены обязательные контейнеры сайта."
+    );
+    return;
+  }
 
-  renderHeader();
+  try {
+    applySiteSettings();
 
-  renderHero();
-  renderTicker();
-  renderServices();
-  renderAbout();
-  renderGallery();
-  renderAdvantages();
-  renderCustomBlocks();
-  renderSchedule();
-  renderContacts();
+    renderHeader();
 
-  renderFooter();
-  renderFloatingControls();
+    contentRoot.replaceChildren();
 
-  validateNavigation();
-  enableSmoothNavigation();
+    renderHero();
+    renderTicker();
+    renderServices();
+    renderAbout();
+    renderGallery();
+    renderAdvantages();
+    renderCustomBlocks();
+    renderSchedule();
+    renderContacts();
 
-  console.info(
-    "TIREPOINT: сайт инициализирован."
-  );
+    renderFooter();
+    renderFloatingControls();
+
+    validateInternalLinks();
+
+    document.documentElement.classList.add("site-ready");
+
+  } catch (error) {
+    console.error("TIREPOINT: Ошибка запуска сайта.", error);
+  }
 }
 
 
-// ==================================================
-// 33. ЗАПУСК ПОСЛЕ ЗАГРУЗКИ DOM
-// ==================================================
+/* =========================================================
+   31. START
+========================================================= */
 
 if (document.readyState === "loading") {
-  document.addEventListener(
-    "DOMContentLoaded",
-    initializeSite,
-    { once: true }
-  );
+  document.addEventListener("DOMContentLoaded", startSite, {
+    once: true
+  });
 } else {
-  initializeSite();
+  startSite();
 }
